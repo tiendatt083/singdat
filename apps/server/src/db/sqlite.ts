@@ -226,42 +226,118 @@ export class SqliteDatabaseAdapter implements DatabaseAdapter {
     }
 
     const db = this.getDb();
-    const params: Array<string | number> = [];
-    const whereClauses: string[] = [];
+    const NOISE_TOKENS = new Set([
+      'karaoke',
+      'beat',
+      'tone',
+      'nam',
+      'nu',
+      'nhac',
+      'song',
+      'remix',
+      'vinahouse',
+      'dj',
+      'official',
+      'video',
+      'mv',
+      'goc',
+      'chuan',
+      'hd',
+      'organ',
+      'chu',
+      'co',
+      'be',
+      'hay',
+      'nhat',
+      'cover',
+      'live',
+      'audio',
+      'lyrics',
+      'lyric',
+      'full',
+      'ban',
+      'ca',
+    ]);
 
+    const meaningfulTokens = tokens.filter((t) => t.length >= 2 && !NOISE_TOKENS.has(t));
+    const strictTokens = meaningfulTokens.length > 0 ? meaningfulTokens : [...tokens];
+
+    // Tầng 1: Khớp nguyên cụm hoặc đủ toàn bộ từ khóa chính (AND)
+    const strictParams: Array<string | number> = [];
+    const strictWhere: string[] = [];
     if (category !== 'all') {
-      whereClauses.push('category = ?');
-      params.push(category);
+      strictWhere.push('category = ?');
+      strictParams.push(category);
     }
 
-    // Lọc ứng viên nhanh bằng SQL LIKE theo cụm, viết liền không cách (VD: "matnai"), từng từ khóa / tiền tố
-    const tokenClauses: string[] = [];
-    tokenClauses.push('normalized_title LIKE ?');
-    params.push(`%${normalizedQuery}%`);
+    const exactOrBranches: string[] = ['normalized_title LIKE ?'];
+    strictParams.push(`%${normalizedQuery}%`);
 
     const compactQuery = normalizedQuery.replace(/\s+/g, '');
     if (compactQuery.length >= 4) {
-      tokenClauses.push("REPLACE(normalized_title, ' ', '') LIKE ?");
-      params.push(`%${compactQuery}%`);
+      exactOrBranches.push("REPLACE(normalized_title, ' ', '') LIKE ?");
+      strictParams.push(`%${compactQuery}%`);
     }
 
-    for (const token of tokens) {
-      tokenClauses.push('normalized_title LIKE ?');
-      params.push(`%${token}%`);
-      if (token.length >= 4) {
+    const andParts: string[] = [];
+    for (const token of strictTokens.slice(0, 8)) {
+      andParts.push('normalized_title LIKE ?');
+      strictParams.push(`%${token}%`);
+    }
+    if (andParts.length > 0) {
+      exactOrBranches.push(`(${andParts.join(' AND ')})`);
+    }
+
+    strictWhere.push(`(${exactOrBranches.join(' OR ')})`);
+    const strictRows = db
+      .prepare(
+        `SELECT * FROM songs WHERE ${strictWhere.join(' AND ')} ORDER BY view_count DESC LIMIT 250`,
+      )
+      .all(...strictParams) as unknown as SqliteSongRow[];
+
+    const candidateMap = new Map<string, Song>();
+    for (const row of strictRows) {
+      const song = mapRowToSong(row);
+      candidateMap.set(song.videoId, song);
+    }
+
+    // Tầng 2: Mở rộng mềm bằng từ khóa có nghĩa nếu tầng 1 < 40 bài
+    if (candidateMap.size < 40) {
+      const broadTokens = (meaningfulTokens.length > 0 ? meaningfulTokens : [...tokens]).slice(0, 8);
+      const broadParams: Array<string | number> = [];
+      const broadWhere: string[] = [];
+      if (category !== 'all') {
+        broadWhere.push('category = ?');
+        broadParams.push(category);
+      }
+
+      const tokenClauses: string[] = [];
+      for (const token of broadTokens) {
         tokenClauses.push('normalized_title LIKE ?');
-        params.push(`%${token.slice(0, 3)}%`);
+        broadParams.push(`%${token}%`);
+        if (token.length >= 4) {
+          tokenClauses.push('normalized_title LIKE ?');
+          broadParams.push(`%${token.slice(0, 3)}%`);
+        }
+      }
+
+      if (tokenClauses.length > 0) {
+        broadWhere.push(`(${tokenClauses.join(' OR ')})`);
+        const broadRows = db
+          .prepare(
+            `SELECT * FROM songs WHERE ${broadWhere.join(' AND ')} ORDER BY view_count DESC LIMIT 300`,
+          )
+          .all(...broadParams) as unknown as SqliteSongRow[];
+        for (const row of broadRows) {
+          if (!candidateMap.has(row.video_id)) {
+            candidateMap.set(row.video_id, mapRowToSong(row));
+          }
+        }
       }
     }
 
-    whereClauses.push(`(${tokenClauses.join(' OR ')})`);
-
-    const sql = `SELECT * FROM songs WHERE ${whereClauses.join(' AND ')} LIMIT 400`;
-    const rows = db.prepare(sql).all(...params) as unknown as SqliteSongRow[];
-    const candidates = rows.map(mapRowToSong);
-
     return rankAndPaginateSongs(
-      candidates,
+      Array.from(candidateMap.values()),
       normalizedQuery,
       tokens,
       page,

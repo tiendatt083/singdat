@@ -7,6 +7,7 @@ import {
   type SearchSongsResponse,
   type SearchSuggestionItem,
   type SearchSuggestionsResponse,
+  type Song,
   type YoutubeSearchResponse,
 } from '@singdat/shared';
 import { env } from '../config/env.js';
@@ -58,6 +59,79 @@ interface YouTubeVideoDetailItem {
 
 interface YouTubeVideoDetailResponse {
   items?: YouTubeVideoDetailItem[];
+}
+
+const CORE_QUERY_STOP_WORDS = new Set([
+  'karaoke',
+  'beat',
+  'tone',
+  'nam',
+  'nu',
+  'nhac',
+  'song',
+  'songca',
+  'official',
+  'video',
+  'mv',
+  'goc',
+  'chuan',
+  'hd',
+  'organ',
+  'chu',
+  'co',
+  'be',
+  'ban',
+  'full',
+  'hay',
+  'nhat',
+  'remix',
+  'vinahouse',
+  'dj',
+  'lyrics',
+  'lyric',
+  'cover',
+  'audio',
+  'ktv',
+]);
+
+/**
+ * Rút gọn tiêu đề dài có tên kênh/metadata (VD: "Karaoke Vùng Lá Me Bay Như Quỳnh - Nhạc Sống Tone Nữ | Hoài Phong Organ")
+ * thành tên bài hát + ca sĩ cốt lõi ("vung la me bay nhu quynh") để tìm trên YouTube ra hàng chục bản karaoke tương tự.
+ */
+export function extractCoreSongQuery(rawQuery: string): string {
+  const cleaned = rawQuery.trim();
+  if (!cleaned) return '';
+
+  // Bỏ phần tên kênh/phụ lục sau dấu | hoặc // hoặc ngoặc [] ()
+  const withoutBrackets = cleaned
+    .replace(/\[[^\]]*\]/g, ' ')
+    .replace(/\([^)]*\)/g, ' ');
+
+  const pipeParts = withoutBrackets
+    .split(/[|•/]+/)
+    .map((part) => part.trim())
+    .filter((part) => {
+      const norm = normalizeVietnamese(part);
+      if (!norm) return false;
+      const words = norm.split(' ').filter(Boolean);
+      // Bỏ đoạn chỉ toàn từ khóa kỹ thuật (VD: "Karaoke", "Beat Tone Nam", "Hoài Phong Organ")
+      if (words.includes('organ') || words.includes('channel') || words.includes('official')) {
+        return false;
+      }
+      return words.some((w) => !CORE_QUERY_STOP_WORDS.has(w));
+    });
+
+  const primaryChunk = pipeParts[0] ?? withoutBrackets;
+  const normalizedWords = tokenizeVietnamese(primaryChunk).filter(
+    (w) => !CORE_QUERY_STOP_WORDS.has(w),
+  );
+
+  // Giới hạn 6 từ cốt lõi nhất (tên bài + ca sĩ) để YouTube trả rộng tất cả các phiên bản Tone Nam/Nữ/Beat gốc
+  if (normalizedWords.length >= 2) {
+    return normalizedWords.slice(0, 6).join(' ');
+  }
+
+  return normalizeVietnamese(cleaned) || cleaned;
 }
 
 /**
@@ -150,31 +224,25 @@ export class SearchService {
       items.push({ text: cleaned, source });
     };
 
-    // Nếu viết liền không cách (VD: "matnai", "chanai") và kho DB có bài khớp -> đưa lên đầu để gợi ý chuẩn tên bài có dấu cách
-    if (isSingleCompactWord) {
-      for (const song of localRes.items) {
-        if (!isValidSongForCategory({ title: song.title, channel: song.channel, category })) {
-          continue;
-        }
-        pushUnique(song.title, 'local');
-        if (items.length >= 5) break;
-      }
-    }
-
-    // Gợi ý từ YouTube Autocomplete đã lọc sạch từ khóa MV/Lyrics/Live rác
+    // Ưu tiên 1: Gợi ý tìm kiếm trực tiếp từ YouTube Autocomplete (tối đa 8 dòng sạch, chuẩn YouTube)
     for (const suggestion of [...ytSuggestions, ...plainSuggestions]) {
       if (!isCleanSuggestionForCategory(suggestion, category)) continue;
       pushUnique(suggestion, 'youtube');
       if (items.length >= 8) break;
     }
 
-    // Bổ sung tên bài khớp sẵn trong kho DB nội bộ (đúng thể loại karaoke)
+    // Ưu tiên 2 (phụ): Bổ sung tối đa 2 bài khớp sẵn trong kho DB nội bộ
+    let localAdded = 0;
     for (const song of localRes.items) {
       if (!isValidSongForCategory({ title: song.title, channel: song.channel, category })) {
         continue;
       }
+      const before = items.length;
       pushUnique(song.title, 'local');
-      if (items.length >= 10) break;
+      if (items.length > before) {
+        localAdded += 1;
+      }
+      if (localAdded >= 2 || items.length >= 10) break;
     }
 
     if (this.suggestionCache.size >= MAX_SUGGESTION_CACHE_ENTRIES) {
@@ -265,15 +333,15 @@ export class SearchService {
       category,
       query: trimmedQuery,
       normalizedQuery,
-      canFetchMoreFromYoutube: total < 6 && trimmedQuery.length >= 3,
+      canFetchMoreFromYoutube: total < 12 && trimmedQuery.length >= 2,
     };
   }
 
   /**
-   * Tầng 2 (Read-through Cache 14 ngày):
-   * - Còn hạn cache -> trả thẳng từ DB (0 quota).
-   * - Hết hạn hoặc chưa có -> gọi YouTube Data API v3 (maxResults=50, embeddable)
-   *   hoặc tự động fallback sang yt-search miễn phí khi thiếu key / 403 quotaExceeded.
+   * Tầng 2 (YouTube-first + Read-through Cache 14 ngày):
+   * - Tự rút gọn từ khóa cốt lõi nếu người dùng chọn tên bài dài có tên kênh/metadata (VD: "| Hoài Phong Organ")
+   *   để YouTube luôn trả về 20–45 phiên bản karaoke tương tự (Tone Nam, Tone Nữ, Beat Gốc, Nhạc Sống...).
+   * - Luôn giữ bài khớp chính xác ở vị trí #1 + gộp đầy đủ video YouTube tương tự ngay bên cạnh, không bao giờ để lẻ 1 bài.
    */
   async searchYoutube(
     rawQuery: string,
@@ -286,7 +354,11 @@ export class SearchService {
     const trimmedQuery = rawQuery.trim();
     const normalizedQuery = normalizeVietnamese(trimmedQuery);
     const tokens = tokenizeVietnamese(trimmedQuery);
-    const effectiveQuery = buildCategoryYoutubeQuery(trimmedQuery, category);
+
+    const coreQuery = extractCoreSongQuery(trimmedQuery) || trimmedQuery;
+    const coreNormalized = normalizeVietnamese(coreQuery) || normalizedQuery;
+    const coreTokens = tokenizeVietnamese(coreNormalized);
+    const effectiveQuery = buildCategoryYoutubeQuery(coreQuery, category);
 
     if (!normalizedQuery) {
       const rec = await this.getRecommended(category, safePage, safeLimit);
@@ -301,32 +373,81 @@ export class SearchService {
       };
     }
 
-    const cacheKey = `${category}:${normalizedQuery}`;
+    const cacheKey = `${category}:${coreNormalized}`;
     const existingCache = await this.db.getSearchCache(cacheKey);
     const now = Date.now();
 
-    if (existingCache && now - existingCache.fetchedAt < CACHE_TTL_MS) {
-      const local = await this.db.searchLocalSongs(
-        normalizedQuery,
-        tokens,
-        category,
-        safePage,
-        safeLimit,
-      );
-      return {
-        items: local.items,
-        total: local.total,
-        totalPages: Math.max(1, Math.ceil(local.total / safeLimit)),
-        page: safePage,
-        limit: safeLimit,
-        category,
-        query: trimmedQuery,
-        normalizedQuery,
-        effectiveQuery,
-        fromCache: true,
-        usedFallback: false,
-        addedCount: 0,
+    // Helper gộp kết quả: bài khớp chính xác -> bài khớp lõi trong DB -> toàn bộ video YouTube mới tải
+    const buildMergedPage = async (
+      freshYoutubeSongs: readonly SongUpsertInput[],
+    ): Promise<{ items: Song[]; total: number }> => {
+      const [exactLocal, coreLocal] = await Promise.all([
+        this.db.searchLocalSongs(normalizedQuery, tokens, category, 1, 30),
+        coreNormalized !== normalizedQuery
+          ? this.db.searchLocalSongs(coreNormalized, coreTokens, category, 1, 60)
+          : Promise.resolve({ items: [] as Song[], total: 0 }),
+      ]);
+
+      const merged: Song[] = [];
+      const seen = new Set<string>();
+      const pushSong = (song: Song) => {
+        if (seen.has(song.videoId)) return;
+        seen.add(song.videoId);
+        merged.push(song);
       };
+
+      // 1. Bài khớp đúng tiêu đề người dùng chọn đứng đầu tiên
+      for (const s of exactLocal.items) pushSong(s);
+      // 2. Các bản karaoke tương tự trong DB (theo tên bài cốt lõi)
+      for (const s of coreLocal.items) pushSong(s);
+      // 3. Toàn bộ video YouTube vừa tìm được (sắp theo lượt xem cao xuống thấp)
+      const nowIso = new Date().toISOString();
+      const sortedFresh = [...freshYoutubeSongs].sort(
+        (a, b) => (b.viewCount ?? 0) - (a.viewCount ?? 0),
+      );
+      for (const f of sortedFresh) {
+        if (seen.has(f.videoId)) continue;
+        pushSong({
+          id: f.videoId,
+          videoId: f.videoId,
+          title: f.title,
+          normalizedTitle: f.normalizedTitle,
+          thumbnail: f.thumbnail,
+          channel: f.channel,
+          category: f.category,
+          isFeatured: Boolean(f.isFeatured),
+          viewCount: f.viewCount ?? 0,
+          source: f.source,
+          createdAt: nowIso,
+        });
+      }
+
+      const total = merged.length;
+      const offset = (safePage - 1) * safeLimit;
+      return {
+        items: merged.slice(offset, offset + safeLimit),
+        total,
+      };
+    };
+
+    if (existingCache && now - existingCache.fetchedAt < CACHE_TTL_MS) {
+      const mergedCached = await buildMergedPage([]);
+      if (mergedCached.total >= 6) {
+        return {
+          items: mergedCached.items,
+          total: mergedCached.total,
+          totalPages: Math.max(1, Math.ceil(mergedCached.total / safeLimit)),
+          page: safePage,
+          limit: safeLimit,
+          category,
+          query: trimmedQuery,
+          normalizedQuery,
+          effectiveQuery,
+          fromCache: true,
+          usedFallback: false,
+          addedCount: 0,
+        };
+      }
     }
 
     let fetchedSongs: SongUpsertInput[] = [];
@@ -350,11 +471,19 @@ export class SearchService {
       usedFallback = true;
     }
 
-    if (usedFallback) {
-      fetchedSongs = await this.fetchFromYtSearchFallback(
-        effectiveQuery,
-        category,
-      );
+    if (usedFallback || fetchedSongs.length === 0) {
+      try {
+        const fallbackSongs = await this.fetchFromYtSearchFallback(
+          effectiveQuery,
+          category,
+        );
+        if (fallbackSongs.length > 0) {
+          fetchedSongs = fallbackSongs;
+          usedFallback = true;
+        }
+      } catch (err) {
+        console.warn('[SingDat Search] Fallback yt-search lỗi:', err);
+      }
     }
 
     const addedCount =
@@ -365,18 +494,12 @@ export class SearchService {
       await this.db.setSearchCache(cacheKey, now);
     }
 
-    const localAfterFetch = await this.db.searchLocalSongs(
-      normalizedQuery,
-      tokens,
-      category,
-      safePage,
-      safeLimit,
-    );
+    const mergedAfterFetch = await buildMergedPage(fetchedSongs);
 
     return {
-      items: localAfterFetch.items,
-      total: localAfterFetch.total,
-      totalPages: Math.max(1, Math.ceil(localAfterFetch.total / safeLimit)),
+      items: mergedAfterFetch.items,
+      total: mergedAfterFetch.total,
+      totalPages: Math.max(1, Math.ceil(mergedAfterFetch.total / safeLimit)),
       page: safePage,
       limit: safeLimit,
       category,

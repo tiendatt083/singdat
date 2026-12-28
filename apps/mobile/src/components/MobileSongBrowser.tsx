@@ -110,9 +110,35 @@ export function MobileSongBrowser({
           const initial = data.items.slice(0, MAX_DISPLAY_SONGS);
           setSongs(initial);
           setHasMore(1 < data.totalPages && initial.length < MAX_DISPLAY_SONGS);
-          setCanFetchMore(
-            data.canFetchMoreFromYoutube || (data.total < 6 && trimmed.length >= 3),
-          );
+
+          // Nếu kho nội bộ ít hơn 12 bài -> tự động tìm thêm từ YouTube (cache 14 ngày) để luôn có nhiều lựa chọn tương tự
+          if (data.total < 12 && trimmed.length >= 2) {
+            setIsFetchingYoutube(true);
+            try {
+              const ytData = await fetchYoutubeMoreSongs(
+                trimmed,
+                activeCategory,
+                1,
+                BATCH_LIMIT,
+                controller.signal,
+              );
+              const merged = (ytData.items.length > 0 ? ytData.items : initial).slice(
+                0,
+                MAX_DISPLAY_SONGS,
+              );
+              setSongs(merged);
+              setHasMore(1 < ytData.totalPages && merged.length < MAX_DISPLAY_SONGS);
+              setCanFetchMore(false);
+            } catch {
+              setCanFetchMore(true);
+            } finally {
+              if (!controller.signal.aborted) {
+                setIsFetchingYoutube(false);
+              }
+            }
+          } else {
+            setCanFetchMore(false);
+          }
         }
       } catch (err) {
         if (!controller.signal.aborted) {

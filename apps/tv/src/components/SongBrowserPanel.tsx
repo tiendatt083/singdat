@@ -84,6 +84,7 @@ export function SongBrowserPanel() {
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const addedFeedbackTimerRef = useRef<number | null>(null);
   const pendingFocusFirstResultRef = useRef(false);
+  const useYoutubePagingRef = useRef(false);
 
   const trimmedQuery = searchQuery.trim();
   const isShowingSuggestions =
@@ -157,15 +158,17 @@ export function SongBrowserPanel() {
             controller.signal,
           );
 
-          // Nếu kho nội bộ đã đủ phong phú (>= 6 bài) -> hiển thị ngay 0 quota
-          if (localData.total >= 6) {
+          // Nếu kho nội bộ đã có đủ phong phú (>= 12 bài) -> hiển thị ngay 0 quota
+          if (localData.total >= 12) {
+            useYoutubePagingRef.current = false;
             setSongs(localData.items);
             setHasMore(localData.page < localData.totalPages);
             setCanFetchMore(false);
             return;
           }
 
-          // Nếu DB nội bộ ít bài -> tự động gọi tầng 2 YouTube (cache 14 ngày) để hiện đầy đủ bài hát ngay
+          // Hiển thị ngay bài khớp nội bộ trước (nếu có), đồng thời tự động tìm thêm trên YouTube (cache 14 ngày)
+          // để luôn hiện đầy đủ hàng chục bản karaoke tương tự thay vì để lẻ 1 bài
           setSongs(localData.items);
           setIsFetchingYoutube(true);
           try {
@@ -176,7 +179,8 @@ export function SongBrowserPanel() {
               BATCH_LIMIT,
               controller.signal,
             );
-            setSongs(ytData.items);
+            useYoutubePagingRef.current = ytData.items.length > 0;
+            setSongs(ytData.items.length > 0 ? ytData.items : localData.items);
             setHasMore(ytData.page < ytData.totalPages);
             setCanFetchMore(false);
           } catch {
@@ -225,12 +229,19 @@ export function SongBrowserPanel() {
 
     try {
       const data = committedSearchQuery
-        ? await fetchSearchSongs(
-            committedSearchQuery,
-            activeCategory,
-            nextPage,
-            BATCH_LIMIT,
-          )
+        ? useYoutubePagingRef.current
+          ? await fetchYoutubeMoreSongs(
+              committedSearchQuery,
+              activeCategory,
+              nextPage,
+              BATCH_LIMIT,
+            )
+          : await fetchSearchSongs(
+              committedSearchQuery,
+              activeCategory,
+              nextPage,
+              BATCH_LIMIT,
+            )
         : await fetchRecommendedSongs(activeCategory, nextPage, BATCH_LIMIT);
 
       let nextTotalCount = 0;

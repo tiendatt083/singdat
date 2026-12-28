@@ -98,6 +98,21 @@ export class PostgresDatabaseAdapter implements DatabaseAdapter {
         cache_key TEXT PRIMARY KEY,
         fetched_at BIGINT NOT NULL
       );
+
+      DO $$
+      BEGIN
+        IF EXISTS (
+          SELECT 1
+          FROM information_schema.columns
+          WHERE table_name = 'search_cache'
+            AND column_name = 'fetched_at'
+            AND data_type <> 'bigint'
+        ) THEN
+          ALTER TABLE search_cache
+            ALTER COLUMN fetched_at TYPE BIGINT
+            USING (EXTRACT(EPOCH FROM fetched_at)::BIGINT * 1000);
+        END IF;
+      END $$;
     `);
   }
 
@@ -217,41 +232,113 @@ export class PostgresDatabaseAdapter implements DatabaseAdapter {
       return this.getRecommendedSongs(category, page, limit);
     }
 
-    const params: Array<string | number> = [];
-    const whereClauses: string[] = [];
+    const NOISE_TOKENS = new Set([
+      'karaoke',
+      'beat',
+      'tone',
+      'nam',
+      'nu',
+      'nhac',
+      'song',
+      'remix',
+      'vinahouse',
+      'dj',
+      'official',
+      'video',
+      'mv',
+      'goc',
+      'chuan',
+      'hd',
+      'organ',
+      'chu',
+      'co',
+      'be',
+      'hay',
+      'nhat',
+      'cover',
+      'live',
+      'audio',
+      'lyrics',
+      'lyric',
+      'full',
+      'ban',
+      'ca',
+    ]);
 
+    const meaningfulTokens = tokens.filter((t) => t.length >= 2 && !NOISE_TOKENS.has(t));
+    const strictTokens = meaningfulTokens.length > 0 ? meaningfulTokens : [...tokens];
+
+    // Tầng ưu tiên 1 (AND chính xác): luôn lôi lên đầy đủ các bài khớp nguyên cụm HOẶC đủ mọi từ khóa chính (không bị LIMIT cắt mất)
+    const strictParams: Array<string | number> = [];
+    const strictWhere: string[] = [];
     if (category !== 'all') {
-      params.push(category);
-      whereClauses.push(`category = $${params.length}`);
+      strictParams.push(category);
+      strictWhere.push(`category = $${strictParams.length}`);
     }
 
-    const tokenClauses: string[] = [];
-    params.push(`%${normalizedQuery}%`);
-    tokenClauses.push(`normalized_title LIKE $${params.length}`);
+    const exactOrBranches: string[] = [];
+    strictParams.push(`%${normalizedQuery}%`);
+    exactOrBranches.push(`normalized_title LIKE $${strictParams.length}`);
 
     const compactQuery = normalizedQuery.replace(/\s+/g, '');
     if (compactQuery.length >= 4) {
-      params.push(`%${compactQuery}%`);
-      tokenClauses.push(`REPLACE(normalized_title, ' ', '') LIKE $${params.length}`);
+      strictParams.push(`%${compactQuery}%`);
+      exactOrBranches.push(`REPLACE(normalized_title, ' ', '') LIKE $${strictParams.length}`);
     }
 
-    for (const token of tokens) {
-      params.push(`%${token}%`);
-      tokenClauses.push(`normalized_title LIKE $${params.length}`);
-      if (token.length >= 4) {
-        params.push(`%${token.slice(0, 3)}%`);
-        tokenClauses.push(`normalized_title LIKE $${params.length}`);
+    const andParts: string[] = [];
+    for (const token of strictTokens.slice(0, 8)) {
+      strictParams.push(`%${token}%`);
+      andParts.push(`normalized_title LIKE $${strictParams.length}`);
+    }
+    if (andParts.length > 0) {
+      exactOrBranches.push(`(${andParts.join(' AND ')})`);
+    }
+
+    strictWhere.push(`(${exactOrBranches.join(' OR ')})`);
+    const strictSql = `SELECT * FROM songs WHERE ${strictWhere.join(' AND ')} ORDER BY view_count DESC LIMIT 250`;
+    const strictRes = await this.pool.query<PostgresSongRow>(strictSql, strictParams);
+
+    const candidateMap = new Map<string, Song>();
+    for (const row of strictRes.rows) {
+      const song = mapRowToSong(row);
+      candidateMap.set(song.videoId, song);
+    }
+
+    // Tầng ưu tiên 2 (Mở rộng mềm cho gõ sai chính tả / thiếu từ): chỉ chạy khi tầng 1 < 40 bài và loại từ nhiễu (karaoke/beat/tone...)
+    if (candidateMap.size < 40) {
+      const broadTokens = (meaningfulTokens.length > 0 ? meaningfulTokens : [...tokens]).slice(0, 8);
+      const broadParams: Array<string | number> = [];
+      const broadWhere: string[] = [];
+      if (category !== 'all') {
+        broadParams.push(category);
+        broadWhere.push(`category = $${broadParams.length}`);
+      }
+
+      const tokenClauses: string[] = [];
+      for (const token of broadTokens) {
+        broadParams.push(`%${token}%`);
+        tokenClauses.push(`normalized_title LIKE $${broadParams.length}`);
+        if (token.length >= 4) {
+          broadParams.push(`%${token.slice(0, 3)}%`);
+          tokenClauses.push(`normalized_title LIKE $${broadParams.length}`);
+        }
+      }
+
+      if (tokenClauses.length > 0) {
+        broadWhere.push(`(${tokenClauses.join(' OR ')})`);
+        const broadSql = `SELECT * FROM songs WHERE ${broadWhere.join(' AND ')} ORDER BY view_count DESC LIMIT 300`;
+        const broadRes = await this.pool.query<PostgresSongRow>(broadSql, broadParams);
+        for (const row of broadRes.rows) {
+          if (!candidateMap.has(row.video_id)) {
+            candidateMap.set(row.video_id, mapRowToSong(row));
+          }
+        }
       }
     }
 
-    whereClauses.push(`(${tokenClauses.join(' OR ')})`);
-
-    const sql = `SELECT * FROM songs WHERE ${whereClauses.join(' AND ')} LIMIT 400`;
-    const rowsRes = await this.pool.query<PostgresSongRow>(sql, params);
-    const candidates = rowsRes.rows.map(mapRowToSong);
-
     return rankAndPaginateSongs(
-      candidates,
+      Array.from(candidateMap.values()),
       normalizedQuery,
       tokens,
       page,
@@ -261,24 +348,40 @@ export class PostgresDatabaseAdapter implements DatabaseAdapter {
   }
 
   async getSearchCache(cacheKey: string): Promise<SearchCacheEntry | null> {
-    const result = await this.pool.query<PostgresCacheRow>(
-      'SELECT cache_key, fetched_at FROM search_cache WHERE cache_key = $1',
-      [cacheKey],
-    );
-    const row = result.rows[0];
-    if (!row) return null;
-    return {
-      cacheKey: row.cache_key,
-      fetchedAt: Number(row.fetched_at),
-    };
+    try {
+      const result = await this.pool.query<PostgresCacheRow>(
+        'SELECT cache_key, fetched_at FROM search_cache WHERE cache_key = $1',
+        [cacheKey],
+      );
+      const row = result.rows[0];
+      if (!row) return null;
+      const rawFetchedAt = row.fetched_at as unknown;
+      const fetchedAt =
+        rawFetchedAt instanceof Date
+          ? rawFetchedAt.getTime()
+          : Number.isFinite(Number(rawFetchedAt))
+            ? Number(rawFetchedAt)
+            : Date.parse(String(rawFetchedAt));
+      if (!Number.isFinite(fetchedAt)) return null;
+      return {
+        cacheKey: row.cache_key,
+        fetchedAt,
+      };
+    } catch {
+      return null;
+    }
   }
 
   async setSearchCache(cacheKey: string, fetchedAt: number = Date.now()): Promise<void> {
-    await this.pool.query(
-      `INSERT INTO search_cache (cache_key, fetched_at)
-       VALUES ($1, $2)
-       ON CONFLICT (cache_key) DO UPDATE SET fetched_at = EXCLUDED.fetched_at`,
-      [cacheKey, fetchedAt],
-    );
+    try {
+      await this.pool.query(
+        `INSERT INTO search_cache (cache_key, fetched_at)
+         VALUES ($1, $2)
+         ON CONFLICT (cache_key) DO UPDATE SET fetched_at = EXCLUDED.fetched_at`,
+        [cacheKey, fetchedAt],
+      );
+    } catch (err) {
+      console.warn('[Postgres] Không ghi được search_cache (bỏ qua an toàn):', err);
+    }
   }
 }
