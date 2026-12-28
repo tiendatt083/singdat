@@ -685,8 +685,12 @@ export function useSpatialNavigation(): void {
           getDockButton('ctrl-queue') ??
           itemAt(candidates, 0);
       } else if (committedSearchQuery) {
+        const kbdSearchBtn = document.querySelector<HTMLElement>(
+          '[data-tv-id="kbd-search"]',
+        );
         preferred =
           itemAt(getZoneFocusables('grid'), 0) ??
+          (isElementVisibleAndEnabled(kbdSearchBtn) ? kbdSearchBtn : null) ??
           itemAt(getZoneFocusables('results-bar'), 0) ??
           getActiveTabOrFallback() ??
           itemAt(candidates, 0);

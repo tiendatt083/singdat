@@ -301,18 +301,34 @@ export function SongBrowserPanel() {
       window.removeEventListener('singdat:focus-first-result', handleFocusFirstRequest);
   }, [isLoading, isShowingSuggestions]);
 
-  // Ngay khi kết quả tìm kiếm tải xong & render thẻ đầu tiên -> tự động nhảy focus tới video #1
+  // Ngay khi kết quả tìm kiếm tải xong:
+  // - Có bài -> tự động nhảy focus tới video đầu tiên (song-card-0)
+  // - Không tìm thấy bài nào -> giữ nguyên focus ở nút Tìm kiếm (kbd-search) để sửa từ khóa ngay
   useEffect(() => {
     if (
       !pendingFocusFirstResultRef.current ||
       isShowingSuggestions ||
       isLoading ||
-      songs.length === 0
+      isFetchingYoutube
     ) {
       return;
     }
 
     pendingFocusFirstResultRef.current = false;
+
+    if (songs.length === 0) {
+      const currentFocused = document.querySelector<HTMLElement>(
+        '[data-tv-focusable="true"][data-focused="true"]',
+      );
+      if (!currentFocused || !currentFocused.isConnected) {
+        const searchBtn = document.querySelector<HTMLElement>(
+          '[data-tv-id="kbd-search"]',
+        );
+        if (searchBtn) setActiveFocusElement(searchBtn);
+      }
+      return;
+    }
+
     const raf = window.requestAnimationFrame(() => {
       const firstCard = document.querySelector<HTMLElement>('[data-tv-id="song-card-0"]');
       if (firstCard) {
@@ -321,7 +337,7 @@ export function SongBrowserPanel() {
     });
 
     return () => window.cancelAnimationFrame(raf);
-  }, [isLoading, isShowingSuggestions, songs]);
+  }, [isFetchingYoutube, isLoading, isShowingSuggestions, songs]);
 
   const handleSelectSong = (song: Song) => {
     enqueueSong(song, { addedBy: 'Smart TV' });
