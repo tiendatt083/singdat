@@ -69,8 +69,8 @@ export function App() {
             <SongBrowserPanel />
           </div>
 
-          {/* Cột phải (40%, tối đa 780px để khung video 16:9 không cao quá mức đẩy tràn bàn phím) */}
-          <aside className="w-[40%] max-w-[780px] shrink-0 min-w-0 h-full flex flex-col gap-3.5">
+          {/* Cột phải (40%, tối đa 780px; chừa khoảng pb-20 phía dưới để thanh Dock nổi không che bàn phím/hàng chờ) */}
+          <aside className="w-[40%] max-w-[780px] shrink-0 min-w-0 h-full pb-20 flex flex-col gap-3.5">
             {/* Nửa trên: Trình phát YouTube sạch ngang bằng 100% khung Bàn phím / Hàng chờ */}
             <div className="shrink-0 w-full">
               <CleanYouTubePlayer className="w-full" />

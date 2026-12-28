@@ -29,9 +29,9 @@ export function BottomControlBar() {
       data-tv-zone="bottombar"
       data-testid="bottom-control-bar"
       aria-label="Thanh điều khiển Karaoke"
-      className="shrink-0 flex items-center justify-center pt-1 pb-0.5"
+      className="fixed bottom-4 inset-x-0 z-40 pointer-events-none flex items-center justify-center px-6"
     >
-      {/* Thanh Dock phong cách Apple Liquid Glass (padding đều 4 cạnh p-1.5 để bo góc đồng tâm 100% với nút đầu/cuối) */}
+      {/* Thanh Dock nổi phong cách Apple Liquid Glass lơ lửng trên nền thẻ bài hát (khúc xạ màu ảnh cực đẹp như bản web) */}
       <div
         style={{
           background:
@@ -39,9 +39,9 @@ export function BottomControlBar() {
           backdropFilter: 'blur(18px) saturate(165%)',
           WebkitBackdropFilter: 'blur(18px) saturate(165%)',
           boxShadow:
-            'inset 0 1.5px 1px rgba(255, 255, 255, 0.58), inset 0 -1.5px 2px rgba(61, 245, 223, 0.24), 0 18px 40px rgba(5, 20, 30, 0.42)',
+            'inset 0 1.5px 1px rgba(255, 255, 255, 0.58), inset 0 -1.5px 2px rgba(61, 245, 223, 0.24), 0 18px 40px rgba(5, 20, 30, 0.45)',
         }}
-        className="relative inline-flex items-center gap-1.5 xl:gap-2 p-1.5 rounded-full border border-white/35"
+        className="pointer-events-auto relative inline-flex items-center gap-1.5 xl:gap-2 p-1.5 rounded-full border border-white/35"
       >
         {/* Lớp ánh bóng thủy tinh lỏng phản chiếu nửa trên */}
         <span

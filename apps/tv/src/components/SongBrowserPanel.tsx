@@ -517,7 +517,7 @@ export function SongBrowserPanel() {
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-3 gap-3 xl:gap-4 pb-2">
+              <div className="grid grid-cols-3 gap-3 xl:gap-4 pb-24">
                 {songs.map((song, idx) => {
                   const wasJustAdded = justAddedVideoId === song.videoId;
                   return (

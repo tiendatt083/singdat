@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react';
 import type { QueueItem } from '@singdat/shared';
 
 interface QueueListContentProps {
@@ -9,9 +10,9 @@ interface QueueListContentProps {
 }
 
 /**
- * Nội dung danh sách Hàng chờ tái sử dụng cho cả:
- * - Cột phải cố định trên Laptop/Desktop (`lg:`)
- * - Bottom Sheet trên Điện thoại / iPad (`< lg`)
+ * Nội dung danh sách Hàng chờ đồng bộ 100% với TV:
+ * - Icon 3 gạch ngang (≡) kéo thả mượt bằng chuột (Laptop) hoặc ngón tay (Điện thoại/iPad).
+ * - 3 nút thao tác: Ưu tiên | Icon Phát | Icon thùng rác.
  */
 export function QueueListContent({
   queue,
@@ -20,6 +21,9 @@ export function QueueListContent({
   onMove,
   onRemove,
 }: QueueListContentProps) {
+  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const draggingIdRef = useRef<string | null>(null);
+
   if (queue.length === 0) {
     return (
       <div className="py-10 text-center flex flex-col gap-1.5">
@@ -33,44 +37,95 @@ export function QueueListContent({
     );
   }
 
-  return (
-    <div className="flex flex-col gap-2">
-      {queue.map((item, idx) => (
-        <div
-          key={item.queueId}
-          data-testid={`mob-queue-item-${idx}`}
-          className="sd-surface rounded-xl px-2.5 py-2 flex items-center gap-2"
-        >
-          {/* Nút đổi thứ tự lên / xuống */}
-          <div className="flex flex-col gap-0.5 shrink-0">
-            <button
-              type="button"
-              disabled={idx === 0}
-              aria-label="Chuyển lên trên"
-              onClick={() => onMove(item.queueId, idx - 1)}
-              className="sd-focusable sd-surface w-7 h-5 rounded flex items-center justify-center text-accent-primary disabled:opacity-30 disabled:pointer-events-none"
-            >
-              <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6">
-                <polyline points="18 15 12 9 6 15" />
-              </svg>
-            </button>
-            <button
-              type="button"
-              disabled={idx === queue.length - 1}
-              aria-label="Chuyển xuống dưới"
-              onClick={() => onMove(item.queueId, idx + 1)}
-              className="sd-focusable sd-surface w-7 h-5 rounded flex items-center justify-center text-accent-primary disabled:opacity-30 disabled:pointer-events-none"
-            >
-              <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6">
-                <polyline points="6 9 12 15 18 9" />
-              </svg>
-            </button>
-          </div>
+  const handleTouchMoveReorder = (clientX: number, clientY: number) => {
+    const activeId = draggingIdRef.current;
+    if (!activeId) return;
+    const targetEl = document
+      .elementFromPoint(clientX, clientY)
+      ?.closest<HTMLElement>('[data-queue-index]');
+    if (!targetEl) return;
+    const targetIdx = Number.parseInt(targetEl.dataset.queueIndex ?? '', 10);
+    if (Number.isNaN(targetIdx)) return;
+    const currentIdx = queue.findIndex((q) => q.queueId === activeId);
+    if (currentIdx !== -1 && currentIdx !== targetIdx) {
+      onMove(activeId, targetIdx);
+    }
+  };
 
-          {/* Tên bài hát */}
-          <p className="min-w-0 flex-1 text-mobile-body font-semibold text-ink-primary line-clamp-2">
-            {item.song.title}
-          </p>
+  return (
+    <div className="flex flex-col gap-1.5">
+      {queue.map((item, idx) => {
+        const isDragging = draggingId === item.queueId;
+        return (
+          <div
+            key={item.queueId}
+            data-testid={`mob-queue-item-${idx}`}
+            data-queue-index={idx}
+            draggable
+            onDragStart={() => {
+              draggingIdRef.current = item.queueId;
+              setDraggingId(item.queueId);
+            }}
+            onDragOver={(e) => {
+              e.preventDefault();
+              if (draggingIdRef.current && draggingIdRef.current !== item.queueId) {
+                onMove(draggingIdRef.current, idx);
+              }
+            }}
+            onDragEnd={() => {
+              draggingIdRef.current = null;
+              setDraggingId(null);
+            }}
+            className={`rounded-xl px-2.5 py-2 flex items-center gap-2 transition-transform duration-focus ease-focus ${
+              isDragging
+                ? 'bg-accent-primary/15 border-2 border-accent-primary shadow-focus-cyan scale-[1.01]'
+                : 'sd-surface'
+            }`}
+          >
+            {/* Nút 3 gạch ngang (≡) giống hệt bản TV — kéo thả bằng chuột hoặc chạm giữ kéo trên điện thoại */}
+            <button
+              type="button"
+              aria-label={`Kéo để đổi thứ tự bài ${item.song.title}`}
+              title="Kéo lên/xuống để đổi thứ tự"
+              onTouchStart={() => {
+                draggingIdRef.current = item.queueId;
+                setDraggingId(item.queueId);
+              }}
+              onTouchMove={(e) => {
+                const touch = e.touches[0];
+                if (touch) {
+                  handleTouchMoveReorder(touch.clientX, touch.clientY);
+                }
+              }}
+              onTouchEnd={() => {
+                draggingIdRef.current = null;
+                setDraggingId(null);
+              }}
+              className={`sd-focusable rounded-lg w-8 h-8 flex items-center justify-center shrink-0 touch-none cursor-grab active:cursor-grabbing ${
+                isDragging
+                  ? 'bg-accent-primary text-[#0D2534]'
+                  : 'sd-surface text-ink-secondary'
+              }`}
+            >
+              <svg
+                className="w-4 h-4"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.4"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <line x1="4" y1="7" x2="20" y2="7" />
+                <line x1="4" y1="12" x2="20" y2="12" />
+                <line x1="4" y1="17" x2="20" y2="17" />
+              </svg>
+            </button>
+
+            {/* Tên bài hát */}
+            <p className="min-w-0 flex-1 text-mobile-body font-semibold text-ink-primary line-clamp-2">
+              {item.song.title}
+            </p>
 
           {/* 3 nút thao tác đồng bộ 100% với TV: Ưu tiên | Icon Phát | Icon thùng rác */}
           <div className="flex items-center gap-1.5 shrink-0">
@@ -119,8 +174,9 @@ export function QueueListContent({
               </svg>
             </button>
           </div>
-        </div>
-      ))}
+          </div>
+        );
+      })}
     </div>
   );
 }
