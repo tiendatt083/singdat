@@ -391,9 +391,10 @@ function findNextDeterministic(
     }
     if (direction === 'down') {
       const resultsBarFirst = itemAt(getZoneFocusables('results-bar'), 0);
-      if (resultsBarFirst) return resultsBarFirst;
+      // Nút Xóa nằm bên phải -> chỉ đi vào khi bấm Xuống từ tab cuối (DJ), còn các tab trái đi thẳng xuống lưới bài
+      if (resultsBarFirst && idx === tabs.length - 1) return resultsBarFirst;
       const preferredCol = idx <= 1 ? 0 : idx === 2 ? 1 : 2;
-      return getLeftPanelEntry('top', preferredCol) ?? getDockButton('ctrl-toggle-play');
+      return getLeftPanelEntry('top', preferredCol) ?? resultsBarFirst ?? getDockButton('ctrl-toggle-play');
     }
     return null;
   }
@@ -461,7 +462,7 @@ function findNextDeterministic(
         return itemAt(cards, idx - 3);
       }
       const resultsBarFirst = itemAt(getZoneFocusables('results-bar'), 0);
-      if (resultsBarFirst) return resultsBarFirst;
+      if (resultsBarFirst && col === 2) return resultsBarFirst;
       const tabIdx = col === 0 ? 0 : col === 1 ? 2 : 4;
       return getActiveTabOrFallback(tabIdx);
     }

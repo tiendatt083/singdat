@@ -511,39 +511,22 @@ export function SongBrowserPanel() {
       ) : (
         /* CHẾ ĐỘ LƯỚI VIDEO 3 CỘT TRƯỢT DỌC (Đề xuất hoặc Kết quả sau khi chọn gợi ý) */
         <div className="flex-1 min-h-0 flex flex-col gap-2.5">
-          {/* Thanh tiêu đề nhỏ khi đang xem kết quả của một gợi ý đã chọn */}
+          {/* Thanh nhỏ chỉ giữ nút Xóa gọn góc phải khi đang xem kết quả tìm kiếm */}
           {committedSearchQuery && (
-            <div className="shrink-0 flex items-center justify-between gap-3 px-1">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="text-tv-body text-ink-secondary shrink-0">
-                  Kết quả:
+            <div className="shrink-0 flex items-center justify-end gap-3 px-1">
+              {isFetchingYoutube && (
+                <span className="text-tv-caption text-ink-secondary shrink-0">
+                  Đang tải thêm từ YouTube...
                 </span>
-                <span className="text-tv-body font-semibold text-accent-primary truncate">
-                  {committedSearchQuery}
-                </span>
-                {isFetchingYoutube && (
-                  <span className="text-tv-caption text-ink-secondary shrink-0">
-                    (Đang tải thêm từ YouTube...)
-                  </span>
-                )}
-              </div>
+              )}
 
               <div data-tv-zone="results-bar" className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
                   data-tv-focusable="true"
-                  data-tv-id="btn-back-suggestions"
-                  onClick={() => setSearchQuery(committedSearchQuery)}
-                  className="sd-focusable sd-surface rounded-lg px-3 py-1 text-tv-caption font-semibold text-ink-primary"
-                >
-                  ← Gợi ý khác
-                </button>
-                <button
-                  type="button"
-                  data-tv-focusable="true"
                   data-tv-id="btn-clear-results"
                   onClick={() => setSearchQuery('')}
-                  className="sd-focusable sd-surface rounded-lg px-3 py-1 text-tv-caption font-semibold text-accent-secondary"
+                  className="sd-focusable sd-surface rounded-lg px-3.5 py-1 text-tv-caption font-semibold text-accent-secondary"
                 >
                   Xóa
                 </button>
