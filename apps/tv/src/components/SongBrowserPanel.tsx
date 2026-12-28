@@ -461,7 +461,7 @@ export function SongBrowserPanel() {
                 )}
               </div>
 
-              <div className="flex items-center gap-2 shrink-0">
+              <div data-tv-zone="results-bar" className="flex items-center gap-2 shrink-0">
                 <button
                   type="button"
                   data-tv-focusable="true"
@@ -525,6 +525,7 @@ export function SongBrowserPanel() {
                       key={song.videoId}
                       type="button"
                       data-tv-focusable="true"
+                      data-tv-grid-idx={idx}
                       data-tv-id={`song-card-${idx}`}
                       data-testid={`song-card-${idx}`}
                       onFocus={() => {
@@ -587,6 +588,7 @@ export function SongBrowserPanel() {
           {canFetchMore && committedSearchQuery.length >= 3 && !isLoading && (
             <button
               type="button"
+              data-tv-zone="search-more"
               data-tv-focusable="true"
               data-tv-id="btn-search-youtube"
               data-testid="btn-search-youtube"

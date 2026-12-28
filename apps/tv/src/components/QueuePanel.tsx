@@ -88,6 +88,8 @@ export function QueuePanel() {
                 <button
                   type="button"
                   data-tv-focusable="true"
+                  data-tv-queue-row={idx}
+                  data-tv-queue-col="0"
                   data-tv-id={`queue-drag-${item.queueId}`}
                   data-testid={`queue-drag-${idx}`}
                   aria-pressed={isGrabbed}
@@ -128,6 +130,8 @@ export function QueuePanel() {
                   <button
                     type="button"
                     data-tv-focusable="true"
+                    data-tv-queue-row={idx}
+                    data-tv-queue-col="1"
                     data-tv-id={`queue-prio-${item.queueId}`}
                     data-testid={`queue-prio-${idx}`}
                     disabled={idx === 0}
@@ -149,6 +153,8 @@ export function QueuePanel() {
                   <button
                     type="button"
                     data-tv-focusable="true"
+                    data-tv-queue-row={idx}
+                    data-tv-queue-col="2"
                     data-tv-id={`queue-playnow-${item.queueId}`}
                     data-testid={`queue-playnow-${idx}`}
                     aria-label={`Phát ngay ${item.song.title}`}
@@ -169,6 +175,8 @@ export function QueuePanel() {
                   <button
                     type="button"
                     data-tv-focusable="true"
+                    data-tv-queue-row={idx}
+                    data-tv-queue-col="3"
                     data-tv-id={`queue-del-${item.queueId}`}
                     data-testid={`queue-del-${idx}`}
                     aria-label={`Xóa ${item.song.title}`}

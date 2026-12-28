@@ -4,9 +4,24 @@
   "installCommand": "cd ../.. && npm install",
   "buildCommand": "cd ../.. && npm run build:shared && npm run build:mobile",
   "outputDirectory": "dist",
+  "headers": [
+    {
+      "source": "/yt-bridge.html",
+      "headers": [
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=300"
+        }
+      ]
+    }
+  ],
   "rewrites": [
     {
-      "source": "/(.*)",
+      "source": "/((?!yt-bridge\\.html$).*)",
       "destination": "/index.html"
     }
   ]

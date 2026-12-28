@@ -92,11 +92,13 @@ export function VirtualKeyboard() {
       <div className="flex-1 min-h-0 flex flex-col justify-between gap-1.5">
         {/* Hàng số 1-0 */}
         <div className="grid grid-cols-10 gap-1.5 flex-1">
-          {NUMBER_ROW.map((numChar) => (
+          {NUMBER_ROW.map((numChar, colIdx) => (
             <button
               key={numChar}
               type="button"
               data-tv-focusable="true"
+              data-tv-kbd-row="0"
+              data-tv-kbd-col={colIdx}
               data-tv-id={`kbd-${numChar}`}
               data-testid={`kbd-key-${numChar}`}
               onClick={() => handleAppendChar(numChar)}
@@ -109,11 +111,13 @@ export function VirtualKeyboard() {
 
         {/* Hàng Q-P */}
         <div className="grid grid-cols-10 gap-1.5 flex-1">
-          {ROW_1.map((keyChar) => (
+          {ROW_1.map((keyChar, colIdx) => (
             <button
               key={keyChar}
               type="button"
               data-tv-focusable="true"
+              data-tv-kbd-row="1"
+              data-tv-kbd-col={colIdx}
               data-tv-id={`kbd-${keyChar}`}
               data-testid={`kbd-key-${keyChar}`}
               onClick={() => handleAppendChar(keyChar)}
@@ -126,11 +130,13 @@ export function VirtualKeyboard() {
 
         {/* Hàng A-L (căn giữa) */}
         <div className="grid grid-cols-9 gap-1.5 px-3 xl:px-5 flex-1">
-          {ROW_2.map((keyChar) => (
+          {ROW_2.map((keyChar, colIdx) => (
             <button
               key={keyChar}
               type="button"
               data-tv-focusable="true"
+              data-tv-kbd-row="2"
+              data-tv-kbd-col={colIdx}
               data-tv-id={`kbd-${keyChar}`}
               data-testid={`kbd-key-${keyChar}`}
               onClick={() => handleAppendChar(keyChar)}
@@ -144,11 +150,13 @@ export function VirtualKeyboard() {
         {/* Hàng Z-M + nút Xóa (⌫) nằm ngay cạnh chữ M */}
         <div className="flex items-stretch gap-1.5 pl-10 xl:pl-16 pr-1 flex-1">
           <div className="grid grid-cols-7 gap-1.5 flex-1">
-            {ROW_3.map((keyChar) => (
+            {ROW_3.map((keyChar, colIdx) => (
               <button
                 key={keyChar}
                 type="button"
                 data-tv-focusable="true"
+                data-tv-kbd-row="3"
+                data-tv-kbd-col={colIdx}
                 data-tv-id={`kbd-${keyChar}`}
                 data-testid={`kbd-key-${keyChar}`}
                 onClick={() => handleAppendChar(keyChar)}
@@ -162,6 +170,8 @@ export function VirtualKeyboard() {
           <button
             type="button"
             data-tv-focusable="true"
+            data-tv-kbd-row="3"
+            data-tv-kbd-col="7"
             data-tv-id="kbd-backspace"
             data-testid="kbd-backspace"
             aria-label="Xóa"
@@ -190,6 +200,8 @@ export function VirtualKeyboard() {
           <button
             type="button"
             data-tv-focusable="true"
+            data-tv-kbd-row="4"
+            data-tv-kbd-col="0"
             data-tv-id="kbd-clear-all"
             data-testid="kbd-clear"
             onClick={handleClearAll}
@@ -201,6 +213,8 @@ export function VirtualKeyboard() {
           <button
             type="button"
             data-tv-focusable="true"
+            data-tv-kbd-row="4"
+            data-tv-kbd-col="1"
             data-tv-id="kbd-space"
             data-testid="kbd-space"
             aria-label="Phím cách"
@@ -217,6 +231,8 @@ export function VirtualKeyboard() {
           <button
             type="button"
             data-tv-focusable="true"
+            data-tv-kbd-row="4"
+            data-tv-kbd-col="2"
             data-tv-id="kbd-search"
             data-testid="kbd-search"
             aria-label="Tìm kiếm ngay"

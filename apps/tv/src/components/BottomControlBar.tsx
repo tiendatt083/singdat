@@ -21,7 +21,7 @@ export function BottomControlBar() {
   const showPauseAction = Boolean(currentSong && isPlaying);
 
   const dockBtnClass =
-    'sd-focusable-row relative rounded-full h-[48px] xl:h-[52px] px-4 xl:px-5 flex items-center justify-center gap-2.5 text-[16px] xl:text-[18px] font-semibold text-white select-none bg-transparent hover:bg-white/20 focus-visible:bg-white/22 transition-colors';
+    'sd-focusable-row relative rounded-full h-[48px] xl:h-[52px] px-4 xl:px-5 flex items-center justify-center gap-2.5 text-[16px] xl:text-[18px] font-semibold text-white select-none bg-transparent hover:bg-white/20 focus-visible:bg-white/25 data-[focused=true]:bg-white/25 transition-colors';
 
   return (
     <nav

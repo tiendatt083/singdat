@@ -25,6 +25,13 @@ const VIRTUAL_HEIGHT = 1080;
 const VIRTUAL_LETTERBOX_PAD = 140;
 
 const QUALITY_PRIORITY = ['highres', 'hd2160', 'hd1440', 'hd1080', 'hd720', 'large'] as const;
+const YT_BRIDGE_ID = 'singdat-yt-bridge';
+
+function resolveYoutubeBridgeUrl(): string {
+  const configured = (import.meta.env.VITE_MOBILE_URL ?? '').trim().replace(/\/+$/, '');
+  const base = configured || 'https://singdat.vercel.app';
+  return `${base}/yt-bridge.html`;
+}
 
 /**
  * Trình phát YouTube IFrame sạch 100% và Persistent:
@@ -105,10 +112,223 @@ export function CleanYouTubePlayer({ className = '' }: CleanYouTubePlayerProps) 
   };
 
   // 1. Khởi tạo YouTube IFrame Player API đúng 1 lần duy nhất
+  // - Trên Tizen Smart TV (.wgt chạy qua giao thức file://): dùng HTTPS Bridge (singdat.vercel.app/yt-bridge.html)
+  //   để trình phát YouTube luôn nhận được Referer/Origin HTTPS hợp lệ -> không bao giờ dính lỗi 153.
+  // - Trên HTTP/HTTPS thường: dùng trực tiếp YouTube IFrame API.
   useEffect(() => {
     let isDisposed = false;
+    let bridgeMessageHandler: ((event: MessageEvent) => void) | null = null;
 
-    const mountPlayer = async () => {
+    const handlePlayerReady = (target: YTPlayerInstance) => {
+      if (isDisposed) return;
+      isPlayerReadyRef.current = true;
+      disableYouTubeCaptions(target);
+      requestBestQuality(target);
+
+      const store = useKaraokeStore.getState();
+      try {
+        target.setVolume(store.volume);
+      } catch {
+        // Bỏ qua
+      }
+
+      if (store.currentSong) {
+        loadedQueueIdRef.current = store.currentSong.queueId;
+        target.loadVideoById({
+          videoId: store.currentSong.song.videoId,
+          startSeconds: 0,
+          suggestedQuality: 'hd1080',
+        });
+        requestBestQuality(target);
+        if (!store.isPlaying) {
+          target.pauseVideo();
+        }
+      }
+    };
+
+    const handlePlayerStateChange = (target: YTPlayerInstance, data: number) => {
+      if (isDisposed) return;
+      setYtState(data);
+
+      // Tắt phụ đề tự động & yêu cầu chất lượng cao nhất mỗi khi nạp/phát video
+      if (data === 1 || data === 3) {
+        disableYouTubeCaptions(target);
+        requestBestQuality(target);
+      }
+
+      // PLAYING (1) -> xóa timer lỗi cũ & đợi 950ms để icon bezel & vệt mờ mặc định của YouTube tắt hẳn rồi mới mở video
+      if (data === 1) {
+        clearErrorSkipTimer();
+        clearBezelHideTimer();
+        bezelHideTimerRef.current = window.setTimeout(() => {
+          bezelHideTimerRef.current = null;
+          setHasStartedCurrent(true);
+        }, 950);
+        const store = useKaraokeStore.getState();
+        if (!store.isPlaying && store.currentSong) {
+          store.togglePlay(true);
+        }
+      }
+
+      // ENDED (0) -> hiện bảng chấm điểm 5 giây rồi tự động chuyển bài kế tiếp
+      if (data === 0) {
+        clearErrorSkipTimer();
+        useKaraokeStore.getState().finishCurrentSongWithScore();
+      }
+    };
+
+    const handlePlayerError = (data: number) => {
+      if (isDisposed) return;
+      clearErrorSkipTimer();
+      const store = useKaraokeStore.getState();
+      if (!store.currentSong) return;
+
+      store.showToast(
+        `Video lỗi không phát được (mã ${data}), tự chuyển bài sau 2 giây...`,
+        'warning',
+      );
+
+      errorSkipTimerRef.current = window.setTimeout(() => {
+        errorSkipTimerRef.current = null;
+        useKaraokeStore.getState().nextSong();
+      }, ERROR_SKIP_DELAY_MS);
+    };
+
+    const mountBridgePlayer = () => {
+      if (!ytMountRef.current || playerRef.current) return;
+
+      const iframe = document.createElement('iframe');
+      iframe.src = resolveYoutubeBridgeUrl();
+      iframe.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen';
+      iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
+      iframe.setAttribute('tabindex', '-1');
+      iframe.setAttribute('aria-hidden', 'true');
+      iframe.style.width = '100%';
+      iframe.style.height = '100%';
+      iframe.style.border = '0';
+      iframe.style.pointerEvents = 'none';
+
+      ytMountRef.current.innerHTML = '';
+      ytMountRef.current.appendChild(iframe);
+
+      let cachedTime = 0;
+      let cachedDuration = 0;
+      let cachedMuted = false;
+
+      const postCommand = (payload: Record<string, unknown>) => {
+        try {
+          iframe.contentWindow?.postMessage(
+            { ...payload, target: YT_BRIDGE_ID },
+            '*',
+          );
+        } catch {
+          // Bỏ qua nếu iframe chưa sẵn sàng
+        }
+      };
+
+      const adapter: YTPlayerInstance = {
+        loadVideoById: (arg) => {
+          cachedTime = 0;
+          cachedDuration = 0;
+          const videoId = typeof arg === 'string' ? arg : arg.videoId;
+          const startSeconds = typeof arg === 'string' ? 0 : arg.startSeconds ?? 0;
+          const suggestedQuality =
+            typeof arg === 'string' ? 'hd1080' : arg.suggestedQuality ?? 'hd1080';
+          const store = useKaraokeStore.getState();
+          postCommand({
+            type: 'yt:load',
+            videoId,
+            startSeconds,
+            suggestedQuality,
+            volume: store.volume,
+            autoplay: store.isPlaying,
+          });
+        },
+        cueVideoById: (videoId, startSeconds = 0) => {
+          cachedTime = 0;
+          cachedDuration = 0;
+          postCommand({
+            type: 'yt:load',
+            videoId,
+            startSeconds,
+            suggestedQuality: 'hd1080',
+            volume: useKaraokeStore.getState().volume,
+            autoplay: false,
+          });
+        },
+        playVideo: () => postCommand({ type: 'yt:play' }),
+        pauseVideo: () => postCommand({ type: 'yt:pause' }),
+        stopVideo: () => {
+          cachedTime = 0;
+          cachedDuration = 0;
+          postCommand({ type: 'yt:stop' });
+        },
+        seekTo: (seconds) => {
+          cachedTime = seconds;
+          postCommand({ type: 'yt:seek', seconds });
+        },
+        setVolume: (vol) => {
+          cachedMuted = vol === 0;
+          postCommand({ type: 'yt:volume', volume: vol });
+        },
+        getVolume: () => useKaraokeStore.getState().volume,
+        mute: () => {
+          cachedMuted = true;
+          postCommand({ type: 'yt:volume', volume: 0 });
+        },
+        unMute: () => {
+          cachedMuted = false;
+          postCommand({ type: 'yt:volume', volume: useKaraokeStore.getState().volume });
+        },
+        isMuted: () => cachedMuted,
+        getCurrentTime: () => cachedTime,
+        getDuration: () => cachedDuration,
+        getPlayerState: () => ytState,
+        getAvailableQualityLevels: () => ['hd1080', 'hd720'],
+        setPlaybackQuality: () => postCommand({ type: 'yt:quality' }),
+        setPlaybackQualityRange: () => postCommand({ type: 'yt:quality' }),
+        getIframe: () => iframe,
+        destroy: () => {
+          if (iframe.parentNode) {
+            iframe.parentNode.removeChild(iframe);
+          }
+        },
+      };
+
+      bridgeMessageHandler = (event: MessageEvent) => {
+        if (isDisposed) return;
+        const msg = event.data as
+          | {
+              source?: string;
+              type?: string;
+              data?: number;
+              currentTime?: number;
+              duration?: number;
+            }
+          | null;
+        if (!msg || msg.source !== YT_BRIDGE_ID) return;
+
+        if (msg.type === 'yt:ready') {
+          handlePlayerReady(adapter);
+        } else if (msg.type === 'yt:state' && typeof msg.data === 'number') {
+          handlePlayerStateChange(adapter, msg.data);
+        } else if (msg.type === 'yt:error' && typeof msg.data === 'number') {
+          handlePlayerError(msg.data);
+        } else if (msg.type === 'yt:progress') {
+          if (typeof msg.currentTime === 'number' && Number.isFinite(msg.currentTime)) {
+            cachedTime = msg.currentTime;
+          }
+          if (typeof msg.duration === 'number' && Number.isFinite(msg.duration)) {
+            cachedDuration = msg.duration;
+          }
+        }
+      };
+
+      window.addEventListener('message', bridgeMessageHandler);
+      playerRef.current = adapter;
+    };
+
+    const mountDirectPlayer = async () => {
       try {
         const YT = await loadYouTubeIframeApi();
         if (isDisposed || !ytMountRef.current || playerRef.current) return;
@@ -119,12 +339,6 @@ export function CleanYouTubePlayer({ className = '' }: CleanYouTubePlayerProps) 
         hostEl.style.height = '100%';
         ytMountRef.current.innerHTML = '';
         ytMountRef.current.appendChild(hostEl);
-
-        const safeOrigin =
-          window.location.protocol === 'http:' ||
-          window.location.protocol === 'https:'
-            ? window.location.origin
-            : undefined;
 
         const player = new YT.Player(hostEl, {
           width: '100%',
@@ -139,15 +353,10 @@ export function CleanYouTubePlayer({ className = '' }: CleanYouTubePlayerProps) 
             rel: 0,
             modestbranding: 1,
             playsinline: 1,
-            ...(safeOrigin ? { origin: safeOrigin } : {}),
+            origin: window.location.origin,
           },
           events: {
             onReady: ({ target }) => {
-              if (isDisposed) return;
-              isPlayerReadyRef.current = true;
-              disableYouTubeCaptions(target);
-              requestBestQuality(target);
-
               // Chặn triệt để chuột & focus chạm vào iframe
               try {
                 const iframe = target.getIframe();
@@ -157,75 +366,17 @@ export function CleanYouTubePlayer({ className = '' }: CleanYouTubePlayerProps) 
                 iframe.style.border = '0';
                 iframe.setAttribute('tabindex', '-1');
                 iframe.setAttribute('aria-hidden', 'true');
+                iframe.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
               } catch {
                 // Bỏ qua nếu iframe chưa sẵn sàng
               }
-
-              const store = useKaraokeStore.getState();
-              try {
-                target.setVolume(store.volume);
-              } catch {
-                // Bỏ qua
-              }
-
-              if (store.currentSong) {
-                loadedQueueIdRef.current = store.currentSong.queueId;
-                target.loadVideoById({
-                  videoId: store.currentSong.song.videoId,
-                  startSeconds: 0,
-                  suggestedQuality: 'hd1080',
-                });
-                requestBestQuality(target);
-                if (!store.isPlaying) {
-                  target.pauseVideo();
-                }
-              }
+              handlePlayerReady(target);
             },
             onStateChange: ({ target, data }) => {
-              if (isDisposed) return;
-              setYtState(data);
-
-              // Tắt phụ đề tự động & yêu cầu chất lượng cao nhất mỗi khi nạp/phát video
-              if (data === 1 || data === 3) {
-                disableYouTubeCaptions(target);
-                requestBestQuality(target);
-              }
-
-              // PLAYING (1) -> xóa timer lỗi cũ & đợi 950ms để icon bezel & vệt mờ mặc định của YouTube tắt hẳn rồi mới mở video
-              if (data === 1) {
-                clearErrorSkipTimer();
-                clearBezelHideTimer();
-                bezelHideTimerRef.current = window.setTimeout(() => {
-                  bezelHideTimerRef.current = null;
-                  setHasStartedCurrent(true);
-                }, 950);
-                const store = useKaraokeStore.getState();
-                if (!store.isPlaying && store.currentSong) {
-                  store.togglePlay(true);
-                }
-              }
-
-              // ENDED (0) -> hiện bảng chấm điểm 5 giây rồi tự động chuyển bài kế tiếp
-              if (data === 0) {
-                clearErrorSkipTimer();
-                useKaraokeStore.getState().finishCurrentSongWithScore();
-              }
+              handlePlayerStateChange(target, data);
             },
             onError: ({ data }) => {
-              if (isDisposed) return;
-              clearErrorSkipTimer();
-              const store = useKaraokeStore.getState();
-              if (!store.currentSong) return;
-
-              store.showToast(
-                `Video lỗi không phát được (mã ${data}), tự chuyển bài sau 2 giây...`,
-                'warning',
-              );
-
-              errorSkipTimerRef.current = window.setTimeout(() => {
-                errorSkipTimerRef.current = null;
-                useKaraokeStore.getState().nextSong();
-              }, ERROR_SKIP_DELAY_MS);
+              handlePlayerError(data);
             },
           },
         });
@@ -236,10 +387,22 @@ export function CleanYouTubePlayer({ className = '' }: CleanYouTubePlayerProps) 
       }
     };
 
-    void mountPlayer();
+    const isFileProtocol =
+      window.location.protocol !== 'http:' &&
+      window.location.protocol !== 'https:';
+
+    if (isFileProtocol) {
+      mountBridgePlayer();
+    } else {
+      void mountDirectPlayer();
+    }
 
     return () => {
       isDisposed = true;
+      if (bridgeMessageHandler) {
+        window.removeEventListener('message', bridgeMessageHandler);
+        bridgeMessageHandler = null;
+      }
       clearErrorSkipTimer();
       clearBezelHideTimer();
       isPlayerReadyRef.current = false;
