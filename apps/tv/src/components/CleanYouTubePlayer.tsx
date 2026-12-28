@@ -552,7 +552,9 @@ export function CleanYouTubePlayer({ className = '' }: CleanYouTubePlayerProps) 
             transformOrigin: 'top left',
             backfaceVisibility: 'hidden',
           }}
-          className="absolute top-0 left-0 overflow-hidden pointer-events-none"
+          className={`absolute top-0 left-0 overflow-hidden pointer-events-none ${
+            showIdleOverlay ? 'invisible opacity-0' : 'visible opacity-100'
+          }`}
         >
           <div
             ref={ytMountRef}

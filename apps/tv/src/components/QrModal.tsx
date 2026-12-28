@@ -57,7 +57,7 @@ export function QrModal() {
       onClick={() => setQrModalOpen(false)}
     >
       <div
-        className="sd-panel-enter rounded-3xl bg-surface-elevated border-2 border-accent-primary/60 shadow-focus-cyan max-w-[780px] w-full p-7 flex flex-col md:flex-row items-center gap-7"
+        className="sd-panel-enter rounded-3xl bg-surface-elevated border-2 border-accent-primary/60 shadow-focus-cyan max-w-[700px] w-full p-6 xl:p-7 flex flex-col md:flex-row items-center gap-6"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Cột trái: Mã QR to rõ trên nền trắng tương phản cao */}
@@ -87,8 +87,8 @@ export function QrModal() {
             </span>
           </div>
 
-          <p className="text-tv-body text-ink-primary break-all font-medium px-1">
-            {joinUrl}
+          <p className="text-[16px] xl:text-[18px] text-ink-primary whitespace-nowrap font-medium px-1">
+            {joinUrl.replace(/^https?:\/\//i, '')}
           </p>
 
           <div className="flex justify-end pt-1">

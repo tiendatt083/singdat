@@ -152,6 +152,35 @@ async function fetchPlaylistSongs(
     if (!pageToken) break;
   }
 
+  // Lấy thêm lượt xem thực tế (statistics.viewCount — chỉ tốn 1 quota / 50 video) để xếp hạng bài hot chuẩn YouTube
+  for (let i = 0; i < songs.length; i += 50) {
+    const batch = songs.slice(i, i + 50);
+    const ids = batch.map((s) => s.videoId).join(',');
+    try {
+      const statsUrl = new URL('https://www.googleapis.com/youtube/v3/videos');
+      statsUrl.searchParams.set('part', 'statistics');
+      statsUrl.searchParams.set('id', ids);
+      statsUrl.searchParams.set('key', apiKey);
+      const statsRes = await fetch(statsUrl.toString());
+      if (statsRes.ok) {
+        const statsData = (await statsRes.json()) as {
+          items?: Array<{ id?: string; statistics?: { viewCount?: string } }>;
+        };
+        const viewsMap = new Map<string, number>();
+        for (const item of statsData.items ?? []) {
+          if (item.id) {
+            viewsMap.set(item.id, Number.parseInt(item.statistics?.viewCount ?? '0', 10) || 0);
+          }
+        }
+        for (const song of batch) {
+          song.viewCount = viewsMap.get(song.videoId) ?? 0;
+        }
+      }
+    } catch {
+      // Bỏ qua nếu gọi statistics lỗi tạm
+    }
+  }
+
   return songs;
 }
 

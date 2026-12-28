@@ -15,7 +15,6 @@ export function QueuePanel() {
   const moveQueueItem = useKaraokeStore((s) => s.moveQueueItem);
   const removeFromQueue = useKaraokeStore((s) => s.removeFromQueue);
   const setGrabbedQueueId = useKaraokeStore((s) => s.setGrabbedQueueId);
-  const toggleQueuePanel = useKaraokeStore((s) => s.toggleQueuePanel);
 
   const [draggingId, setDraggingId] = useState<string | null>(null);
 
@@ -44,16 +43,6 @@ export function QueuePanel() {
             </span>
           )}
         </div>
-
-        <button
-          type="button"
-          data-tv-focusable="true"
-          data-tv-id="queue-back-keyboard"
-          onClick={() => toggleQueuePanel('keyboard')}
-          className="sd-focusable rounded-xl px-3.5 py-1.5 bg-white/12 border border-white/25 text-[14px] font-semibold text-white hover:bg-white/20 shrink-0"
-        >
-          Về bàn phím
-        </button>
       </div>
 
       {/* Nội dung Hàng chờ hoặc trạng thái trống */}
@@ -129,8 +118,8 @@ export function QueuePanel() {
                   </svg>
                 </button>
 
-                {/* Chỉ hiển thị tên bài hát rõ ràng */}
-                <p className="min-w-0 flex-1 text-[14px] xl:text-[16px] leading-snug font-semibold text-ink-primary truncate">
+                {/* Chỉ hiển thị tên bài hát cỡ chữ to rõ hơn, giữ nguyên chiều cao dòng */}
+                <p className="min-w-0 flex-1 text-[17px] xl:text-[19px] leading-tight font-semibold text-ink-primary truncate">
                   {item.song.title}
                 </p>
 
@@ -143,7 +132,7 @@ export function QueuePanel() {
                     data-testid={`queue-prio-${idx}`}
                     disabled={idx === 0}
                     onClick={() => prioritizeSong(item.queueId)}
-                    className="sd-focusable rounded-lg px-2.5 h-8 bg-accent-primary/15 border border-accent-primary/50 text-[13px] font-semibold text-accent-primary whitespace-nowrap disabled:opacity-30 disabled:pointer-events-none"
+                    className="sd-focusable rounded-lg px-2.5 h-8 bg-accent-primary/15 border border-accent-primary/50 text-[14px] xl:text-[15px] font-semibold text-accent-primary whitespace-nowrap disabled:opacity-30 disabled:pointer-events-none"
                   >
                     Ưu tiên
                   </button>

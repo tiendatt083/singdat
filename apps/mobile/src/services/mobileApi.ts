@@ -6,8 +6,13 @@ import type {
 } from '@singdat/shared';
 
 export function getServerBaseUrl(): string {
-  const configured = (import.meta as { env?: Record<string, string | undefined> })
-    .env?.VITE_SERVER_URL?.trim();
+  // Dùng trực tiếp literal import.meta.env.VITE_SERVER_URL để Vite thay thế tĩnh khi build production
+  let configured: string | undefined;
+  try {
+    configured = import.meta.env.VITE_SERVER_URL?.trim();
+  } catch {
+    configured = undefined;
+  }
 
   if (configured) {
     return configured.replace(/\/+$/, '');

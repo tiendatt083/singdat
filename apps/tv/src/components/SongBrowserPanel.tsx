@@ -33,12 +33,15 @@ const CATEGORY_BADGE_LABEL: Record<Category, string> = {
 };
 
 const BATCH_LIMIT = 18;
+/** Giới hạn tối đa 50 hàng (50 × 3 cột = 150 bài) để giữ nhẹ RAM & mượt 60fps trên Smart TV */
+const MAX_DISPLAY_SONGS = 150;
 const SUGGESTION_DEBOUNCE_MS = 180;
 
 function mergeUniqueSongs(prev: Song[], next: Song[]): Song[] {
   const seen = new Set(prev.map((s) => s.videoId));
   const merged = [...prev];
   for (const song of next) {
+    if (merged.length >= MAX_DISPLAY_SONGS) break;
     if (!seen.has(song.videoId)) {
       seen.add(song.videoId);
       merged.push(song);
@@ -228,9 +231,14 @@ export function SongBrowserPanel() {
           )
         : await fetchRecommendedSongs(activeCategory, nextPage, BATCH_LIMIT);
 
-      setSongs((prev) => mergeUniqueSongs(prev, data.items));
+      let nextTotalCount = 0;
+      setSongs((prev) => {
+        const merged = mergeUniqueSongs(prev, data.items);
+        nextTotalCount = merged.length;
+        return merged;
+      });
       setPage(nextPage);
-      setHasMore(nextPage < data.totalPages);
+      setHasMore(nextPage < data.totalPages && nextTotalCount < MAX_DISPLAY_SONGS);
     } catch (err) {
       console.warn('[SongBrowserPanel] Lỗi nạp thêm bài hát:', err);
     } finally {
@@ -330,13 +338,13 @@ export function SongBrowserPanel() {
       aria-label="Kho bài hát và tìm kiếm"
       className="flex flex-col gap-3 xl:gap-4 h-full min-h-0"
     >
-      {/* 5 tab thể loại đúng thứ tự */}
+      {/* 5 tab thể loại đúng thứ tự — kích thước gọn thoáng tự nhiên, không kéo dài thừa */}
       <div
         data-tv-zone="tabs"
         data-testid="category-tabs"
         role="tablist"
         aria-label="Thể loại nhạc"
-        className="shrink-0 grid grid-cols-5 gap-2.5"
+        className="shrink-0 flex items-center gap-3 px-0.5"
       >
         {TV_CATEGORY_TABS.map((tab, idx) => {
           const isActive = tab.id === activeCategory;
@@ -351,13 +359,13 @@ export function SongBrowserPanel() {
               data-tv-default-focus={idx === 0 ? 'true' : undefined}
               data-testid={`tab-${tab.id}`}
               onClick={() => setActiveCategory(tab.id)}
-              className={`sd-focusable sd-surface rounded-xl h-12 xl:h-14 px-2 flex items-center justify-center text-tv-body font-bold tracking-wide select-none ${
+              className={`sd-focusable sd-surface rounded-xl h-11 xl:h-12 px-6 xl:px-7 min-w-[104px] flex items-center justify-center text-tv-body font-bold tracking-wide select-none whitespace-nowrap ${
                 isActive
                   ? 'text-accent-primary bg-accent-primary/15 border-accent-primary/60'
                   : 'text-ink-secondary'
               }`}
             >
-              <span className="truncate">{tab.label}</span>
+              <span>{tab.label}</span>
             </button>
           );
         })}
@@ -550,14 +558,11 @@ export function SongBrowserPanel() {
                         )}
                       </div>
 
-                      {/* Tên bài tối đa 2 dòng chữ rõ + Kênh */}
-                      <div className="min-w-0 flex flex-col gap-1 px-0.5">
+                      {/* Tên bài tối đa 2 dòng chữ rõ */}
+                      <div className="min-w-0 px-0.5">
                         <h3 className="text-[16px] xl:text-[18px] leading-[1.3] font-semibold text-ink-primary line-clamp-2 min-h-[2.6em]">
                           {song.title}
                         </h3>
-                        <p className="text-[13px] xl:text-[14px] text-ink-secondary truncate">
-                          {song.channel}
-                        </p>
                       </div>
                     </button>
                   );
