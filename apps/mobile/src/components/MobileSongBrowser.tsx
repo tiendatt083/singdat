@@ -61,6 +61,11 @@ export function MobileSongBrowser({
 
   const feedbackTimerRef = useRef<number | null>(null);
   const loadMoreSentinelRef = useRef<HTMLDivElement | null>(null);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+
+  const dismissKeyboard = () => {
+    searchInputRef.current?.blur();
+  };
 
   // Nạp batch đầu tiên khi đổi tab hoặc từ khóa
   useEffect(() => {
@@ -220,8 +225,15 @@ export function MobileSongBrowser({
       >
         {mobileNowPlaying && <div className="lg:hidden">{mobileNowPlaying}</div>}
 
-        {/* Ô nhập tìm kiếm dùng bàn phím gốc điện thoại */}
-        <div className="relative flex items-center">
+        {/* Ô nhập tìm kiếm dùng bàn phím gốc điện thoại — nhấn nút Tìm/Enter màu xanh sẽ tự ẩn bàn phím */}
+        <form
+          action=""
+          onSubmit={(e) => {
+            e.preventDefault();
+            dismissKeyboard();
+          }}
+          className="relative flex items-center"
+        >
           <svg
             className="w-4 h-4 md:w-5 md:h-5 text-accent-primary absolute left-3.5 pointer-events-none"
             viewBox="0 0 24 24"
@@ -237,16 +249,24 @@ export function MobileSongBrowser({
           </svg>
 
           <input
+            ref={searchInputRef}
             type="text"
             inputMode="search"
+            enterKeyHint="search"
             data-testid="mobile-search-input"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                dismissKeyboard();
+              }
+            }}
             placeholder="Tìm tên bài hát, ca sĩ..."
             aria-label="Tìm tên bài hát"
-            className="w-full h-10 md:h-11 rounded-xl md:rounded-2xl bg-surface border border-surface pl-10 md:pl-11 pr-4 text-[15px] md:text-mobile-title text-ink-primary placeholder:text-ink-secondary/70 outline-none focus:border-accent-primary"
+            className="w-full h-10 md:h-11 rounded-xl md:rounded-2xl bg-surface border border-surface pl-10 md:pl-11 pr-4 text-[16px] md:text-mobile-title text-ink-primary placeholder:text-ink-secondary/70 outline-none focus:border-accent-primary"
           />
-        </div>
+        </form>
 
         {/* 5 tab thể loại cuộn ngang đúng thứ tự — chừa khoảng đệm py-1.5 để viền sáng không bị cắt trên/dưới */}
         <div
@@ -285,8 +305,15 @@ export function MobileSongBrowser({
         </span>
       </div>
 
-      {/* Danh sách bài hát: 1 cột trên Mobile, 2 cột trên Tablet/iPad, 3 cột trên Laptop/Desktop */}
-      <div className="flex flex-col gap-3">
+      {/* Danh sách bài hát: chạm cuộn sẽ tự ẩn bàn phím để khối sticky trên iOS luôn đứng im chuẩn */}
+      <div
+        className="flex flex-col gap-3"
+        onTouchStart={() => {
+          if (document.activeElement === searchInputRef.current) {
+            dismissKeyboard();
+          }
+        }}
+      >
         {errorMsg ? (
           <div className="sd-surface rounded-2xl p-5 text-center text-mobile-body text-accent-secondary">
             {errorMsg}

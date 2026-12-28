@@ -15,6 +15,7 @@ interface VideoTopHudProps {
  * 3. Phải: Mã QR vào phòng để điện thoại quét trực tiếp ngay khi đang hát
  */
 export function VideoTopHud({ isFullscreen }: VideoTopHudProps) {
+  const currentSong = useKaraokeStore((s) => s.currentSong);
   const nextItem = useKaraokeStore((s) => s.queue[0] ?? null);
   const roomCode = useKaraokeStore((s) => s.roomCode);
 
@@ -25,9 +26,11 @@ export function VideoTopHud({ isFullscreen }: VideoTopHudProps) {
   const marqueeMeasureRef = useRef<HTMLSpanElement | null>(null);
 
   const joinUrl = buildMobileJoinUrl(roomCode);
-  const nextLabelText = nextItem
-    ? `Tiếp theo: ${nextItem.song.title}`
-    : 'Tiếp theo: Chưa có bài trong hàng chờ';
+  const currentTitle = currentSong?.song.title ?? '';
+  const nextTitle = nextItem ? nextItem.song.title : 'Chưa có bài trong hàng chờ';
+  const nextLabelText = currentTitle
+    ? `Đang phát: ${currentTitle} - Tiếp theo: ${nextTitle}`
+    : `Tiếp theo: ${nextTitle}`;
 
   // Sinh mã QR nhẹ & sắc nét mỗi khi roomCode thay đổi
   useEffect(() => {

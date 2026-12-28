@@ -78,7 +78,7 @@ export function QueuePanel() {
                   }
                 }}
                 onDragEnd={() => setDraggingId(null)}
-                className={`rounded-xl px-2 py-1.5 flex items-center gap-2 shrink-0 transition-transform duration-focus ease-focus ${
+                className={`rounded-xl px-1.5 py-1.5 flex items-center gap-2 shrink-0 transition-transform duration-focus ease-focus ${
                   isGrabbed
                     ? 'bg-accent-primary/15 border-2 border-accent-primary shadow-focus-cyan scale-[1.01]'
                     : 'sd-surface'
@@ -123,7 +123,7 @@ export function QueuePanel() {
                   {item.song.title}
                 </p>
 
-                {/* 3 nút thao tác đúng thứ tự trái -> phải: Ưu tiên | Icon Phát | Icon thùng rác */}
+                {/* 3 nút thao tác gọn bằng icon: Sao Ưu tiên | Icon Phát | Icon thùng rác */}
                 <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
@@ -131,10 +131,19 @@ export function QueuePanel() {
                     data-tv-id={`queue-prio-${item.queueId}`}
                     data-testid={`queue-prio-${idx}`}
                     disabled={idx === 0}
+                    aria-label={`Ưu tiên bài ${item.song.title}`}
+                    title="Ưu tiên lên đầu"
                     onClick={() => prioritizeSong(item.queueId)}
-                    className="sd-focusable rounded-lg px-2.5 h-8 bg-accent-primary/15 border border-accent-primary/50 text-[14px] xl:text-[15px] font-semibold text-accent-primary whitespace-nowrap disabled:opacity-30 disabled:pointer-events-none"
+                    className="sd-focusable rounded-lg w-8 h-8 bg-accent-primary/15 border border-accent-primary/50 flex items-center justify-center text-accent-primary shrink-0 disabled:opacity-30 disabled:pointer-events-none"
                   >
-                    Ưu tiên
+                    <svg
+                      className="w-4 h-4"
+                      viewBox="0 0 24 24"
+                      fill="currentColor"
+                      aria-hidden="true"
+                    >
+                      <path d="M12 2.6l2.92 5.92 6.53.95-4.72 4.6 1.11 6.5L12 17.5l-5.84 3.07 1.11-6.5-4.72-4.6 6.53-.95L12 2.6z" />
+                    </svg>
                   </button>
 
                   <button

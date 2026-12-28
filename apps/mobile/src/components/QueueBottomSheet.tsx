@@ -168,7 +168,7 @@ export function QueueListContent({
             }}
             data-testid={`mob-queue-item-${idx}`}
             style={rowStyle}
-            className={`rounded-xl px-2.5 py-2 flex items-center gap-2 will-change-transform ${
+            className={`rounded-xl px-1.5 py-2 flex items-center gap-2 will-change-transform ${
               isDragged
                 ? 'bg-[#173D52] border-2 border-accent-primary shadow-[0_14px_30px_rgba(0,0,0,0.45)]'
                 : 'sd-surface'
@@ -209,23 +209,27 @@ export function QueueListContent({
               {item.song.title}
             </p>
 
-          {/* 3 nút thao tác đồng bộ 100% với TV: Ưu tiên | Icon Phát | Icon thùng rác */}
+          {/* 3 nút thao tác gọn bằng icon: Sao Ưu tiên | Phát ngay | Thùng rác */}
           <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               data-testid={`mob-queue-prio-${idx}`}
               disabled={idx === 0}
+              aria-label={`Ưu tiên bài ${item.song.title}`}
+              title="Ưu tiên lên đầu"
               onClick={() => onPrioritize(item.queueId, item.song.title)}
-              className="sd-focusable rounded-lg px-2.5 h-9 bg-accent-primary/15 border border-accent-primary/50 text-accent-primary text-[12px] font-semibold whitespace-nowrap disabled:opacity-30 disabled:pointer-events-none"
+              className="sd-focusable rounded-lg w-8 h-8 bg-accent-primary/15 border border-accent-primary/50 flex items-center justify-center text-accent-primary shrink-0 disabled:opacity-30 disabled:pointer-events-none"
             >
-              Ưu tiên
+              <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 2.6l2.92 5.92 6.53.95-4.72 4.6 1.11 6.5L12 17.5l-5.84 3.07 1.11-6.5-4.72-4.6 6.53-.95L12 2.6z" />
+              </svg>
             </button>
             <button
               type="button"
               data-testid={`mob-queue-playnow-${idx}`}
               aria-label={`Phát ngay ${item.song.title}`}
               onClick={() => onPlayNow(item.queueId, item.song.title)}
-              className="sd-focusable rounded-lg w-9 h-9 bg-white/12 border border-white/25 flex items-center justify-center text-white shrink-0"
+              className="sd-focusable rounded-lg w-8 h-8 bg-white/12 border border-white/25 flex items-center justify-center text-white shrink-0"
             >
               <svg className="w-4 h-4" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M7 5.2a1 1 0 0 1 1.52-.85l10.5 6.8a1 1 0 0 1 0 1.7l-10.5 6.8A1 1 0 0 1 7 18.8V5.2z" />
@@ -236,7 +240,7 @@ export function QueueListContent({
               data-testid={`mob-queue-del-${idx}`}
               aria-label={`Xóa ${item.song.title}`}
               onClick={() => onRemove(item.queueId, item.song.title)}
-              className="sd-focusable rounded-lg w-9 h-9 bg-white/8 border border-white/15 flex items-center justify-center text-ink-secondary hover:text-accent-secondary shrink-0"
+              className="sd-focusable rounded-lg w-8 h-8 bg-white/8 border border-white/15 flex items-center justify-center text-ink-secondary hover:text-accent-secondary shrink-0"
             >
               <svg
                 className="w-4 h-4"
