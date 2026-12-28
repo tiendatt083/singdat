@@ -593,6 +593,7 @@ export function SongBrowserPanel() {
                           src={song.thumbnail}
                           alt={song.title}
                           loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover"
                         />
                         {/* Nhãn thể loại nhỏ */}

@@ -24,7 +24,7 @@ const VIRTUAL_WIDTH = 1920;
 const VIRTUAL_HEIGHT = 1080;
 const VIRTUAL_LETTERBOX_PAD = 140;
 
-const QUALITY_PRIORITY = ['highres', 'hd2160', 'hd1440', 'hd1080', 'hd720', 'large'] as const;
+const QUALITY_PRIORITY = ['hd1080', 'hd720', 'large'] as const;
 const YT_BRIDGE_ID = 'singdat-yt-bridge';
 
 function resolveYoutubeBridgeUrl(): string {

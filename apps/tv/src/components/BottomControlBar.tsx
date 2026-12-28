@@ -30,15 +30,13 @@ export function BottomControlBar() {
       aria-label="Thanh điều khiển Karaoke"
       className="fixed bottom-4 inset-x-0 z-40 pointer-events-none flex items-center justify-center px-6"
     >
-      {/* Thanh Dock nổi phong cách Apple Liquid Glass lơ lửng trên nền thẻ bài hát (khúc xạ màu ảnh cực đẹp như bản web) */}
+      {/* Thanh Dock nổi phong cách Liquid Glass tối ưu GPU cho Smart TV (không dùng backdrop-blur nặng trên Tizen 5.5) */}
       <div
         style={{
           background:
-            'linear-gradient(135deg, rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.08) 48%, rgba(61, 245, 223, 0.14) 100%)',
-          backdropFilter: 'blur(18px) saturate(165%)',
-          WebkitBackdropFilter: 'blur(18px) saturate(165%)',
+            'linear-gradient(135deg, rgba(24, 72, 100, 0.92) 0%, rgba(15, 46, 68, 0.90) 52%, rgba(28, 92, 114, 0.92) 100%)',
           boxShadow:
-            'inset 0 1.5px 1px rgba(255, 255, 255, 0.58), inset 0 -1.5px 2px rgba(61, 245, 223, 0.24), 0 18px 40px rgba(5, 20, 30, 0.45)',
+            'inset 0 1.5px 1px rgba(255, 255, 255, 0.48), inset 0 -1.5px 2px rgba(61, 245, 223, 0.24), 0 14px 32px rgba(5, 20, 30, 0.48)',
         }}
         className="pointer-events-auto relative inline-flex items-center gap-1.5 xl:gap-2 p-1.5 rounded-full border border-white/35"
       >
