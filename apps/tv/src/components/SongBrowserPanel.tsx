@@ -63,7 +63,6 @@ export function SongBrowserPanel() {
   const searchQuery = useKaraokeStore((s) => s.searchQuery);
   const committedSearchQuery = useKaraokeStore((s) => s.committedSearchQuery);
   const setActiveCategory = useKaraokeStore((s) => s.setActiveCategory);
-  const setSearchQuery = useKaraokeStore((s) => s.setSearchQuery);
   const submitSearch = useKaraokeStore((s) => s.submitSearch);
   const enqueueSong = useKaraokeStore((s) => s.enqueueSong);
   const showToast = useKaraokeStore((s) => s.showToast);
@@ -416,13 +415,13 @@ export function SongBrowserPanel() {
       aria-label="Kho bài hát và tìm kiếm"
       className="flex flex-col gap-3 xl:gap-4 h-full min-h-0"
     >
-      {/* 5 tab thể loại đúng thứ tự — kích thước gọn thoáng tự nhiên, không kéo dài thừa */}
+      {/* 5 tab thể loại đúng thứ tự — căn thẳng hàng tuyệt đối mép trái với lưới bài hát & danh sách gợi ý */}
       <div
         data-tv-zone="tabs"
         data-testid="category-tabs"
         role="tablist"
         aria-label="Thể loại nhạc"
-        className="shrink-0 flex items-center gap-3 px-0.5"
+        className="shrink-0 flex items-center gap-3 px-0"
       >
         {TV_CATEGORY_TABS.map((tab, idx) => {
           const isActive = tab.id === activeCategory;
@@ -455,7 +454,7 @@ export function SongBrowserPanel() {
           data-tv-zone="suggestions"
           data-tv-scroll-container="true"
           data-testid="search-suggestions-list"
-          className="flex-1 min-h-0 overflow-y-auto sd-tv-scroll px-2.5 py-2 flex flex-col gap-2"
+          className="flex-1 min-h-0 overflow-y-auto sd-tv-scroll -mx-2.5 px-2.5 py-2 flex flex-col gap-2"
         >
           <div className="flex items-center justify-between px-1 pb-1">
             <span className="text-tv-caption uppercase tracking-wider text-ink-secondary font-semibold">
@@ -522,36 +521,13 @@ export function SongBrowserPanel() {
       ) : (
         /* CHẾ ĐỘ LƯỚI VIDEO 3 CỘT TRƯỢT DỌC (Đề xuất hoặc Kết quả sau khi chọn gợi ý) */
         <div className="flex-1 min-h-0 flex flex-col gap-2.5">
-          {/* Thanh nhỏ chỉ giữ nút Xóa gọn góc phải khi đang xem kết quả tìm kiếm */}
-          {committedSearchQuery && (
-            <div className="shrink-0 flex items-center justify-end gap-3 px-1">
-              {isFetchingYoutube && (
-                <span className="text-tv-caption text-ink-secondary shrink-0">
-                  Đang tải thêm từ YouTube...
-                </span>
-              )}
-
-              <div data-tv-zone="results-bar" className="flex items-center gap-2 shrink-0">
-                <button
-                  type="button"
-                  data-tv-focusable="true"
-                  data-tv-id="btn-clear-results"
-                  onClick={() => setSearchQuery('')}
-                  className="sd-focusable sd-surface rounded-lg px-3.5 py-1 text-tv-caption font-semibold text-accent-secondary"
-                >
-                  Xóa
-                </button>
-              </div>
-            </div>
-          )}
-
           <div
             ref={scrollContainerRef}
             onScroll={handleScroll}
             data-tv-zone="grid"
             data-tv-scroll-container="true"
             data-testid="song-grid"
-            className="flex-1 min-h-0 overflow-y-auto sd-tv-scroll px-3 py-2"
+            className="flex-1 min-h-0 overflow-y-auto sd-tv-scroll -mx-2.5 px-2.5 py-2"
           >
             {showVideoSkeleton ? (
               <div className="grid grid-cols-3 gap-3 xl:gap-4">

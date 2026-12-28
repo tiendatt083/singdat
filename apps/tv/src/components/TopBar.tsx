@@ -45,7 +45,7 @@ export function TopBar() {
   return (
     <header
       data-tv-zone="topbar"
-      className="h-14 xl:h-16 shrink-0 flex items-center justify-between gap-5 px-1"
+      className="h-14 xl:h-16 shrink-0 flex items-center justify-between gap-5 px-0"
     >
       {/* Bên trái: Logo SingDat + Dòng chữ "Đang phát: ..." thoáng rộng */}
       <div className="flex items-center gap-4 xl:gap-5 min-w-0 flex-1">
