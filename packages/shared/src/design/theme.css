@@ -1,0 +1,256 @@
+/*
+ * SingDat Shared Theme CSS — Ocean Twilight & Coral
+ * Dùng chung cho apps/tv và apps/mobile.
+ * Quy tắc TV 60fps: CHỈ animate `transform` và `opacity`; tránh `backdrop-blur` nặng trên TV.
+ */
+
+:root {
+  /* Palette */
+  --sd-bg-base-start: #1d5270;
+  --sd-bg-base-mid: #246a8e;
+  --sd-bg-base-end: #2d83a8;
+  --sd-bg-base-gradient: linear-gradient(
+    135deg,
+    var(--sd-bg-base-start) 0%,
+    var(--sd-bg-base-mid) 52%,
+    var(--sd-bg-base-end) 100%
+  );
+
+  --sd-bg-surface: rgba(15, 44, 64, 0.8);
+  --sd-bg-surface-hover: rgba(24, 68, 96, 0.94);
+  --sd-bg-surface-elevated: rgba(15, 44, 64, 0.96);
+  --sd-border-surface: rgba(186, 240, 255, 0.34);
+
+  --sd-accent-primary: #3df5df;
+  --sd-accent-primary-glow: rgba(61, 245, 223, 0.48);
+  --sd-accent-secondary: #ff758f;
+  --sd-accent-secondary-glow: rgba(255, 117, 143, 0.44);
+  --sd-accent-live: #4ade80;
+  --sd-accent-live-glow: rgba(74, 222, 128, 0.42);
+
+  --sd-text-primary: #ffffff;
+  --sd-text-secondary: #d4eef7;
+
+  /* Typography */
+  --sd-font-sans: 'Be Vietnam Pro', system-ui, -apple-system, BlinkMacSystemFont,
+    'Segoe UI', sans-serif;
+
+  /* Motion (chỉ dùng transform & opacity) */
+  --sd-dur-focus: 180ms;
+  --sd-ease-focus: cubic-bezier(0.22, 1, 0.36, 1);
+  --sd-scale-focus: 1.03;
+
+  --sd-dur-press: 100ms;
+  --sd-scale-press: 0.96;
+
+  --sd-dur-panel: 220ms;
+  --sd-ease-panel: ease-out;
+  --sd-panel-offset-y: 8px;
+
+  --sd-dur-zoom: 280ms;
+  --sd-ease-zoom: cubic-bezier(0.4, 0, 0.2, 1);
+
+  --sd-dur-toast: 200ms;
+  --sd-toast-autohide: 2200ms;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  font-family: var(--sd-font-sans);
+  color: var(--sd-text-primary);
+  background-color: var(--sd-bg-base-start);
+  background-image: var(--sd-bg-base-gradient);
+  background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Bề mặt thẻ / bàn phím sắc nét (không dùng backdrop-blur nặng trên TV) */
+.sd-surface {
+  background-color: var(--sd-bg-surface);
+  border: 1px solid var(--sd-border-surface);
+}
+
+.sd-surface-hover,
+.sd-surface:hover,
+.sd-surface:focus-visible,
+.sd-surface[data-focused='true'] {
+  background-color: var(--sd-bg-surface-hover);
+}
+
+/*
+ * Phần tử có thể focus (Remote TV & chạm Mobile)
+ * Tách viền sáng Cyan ra pseudo-element ::after và chỉ animate opacity + transform
+ * để tránh repaint box-shadow trên Smart TV Samsung đời cũ.
+ */
+.sd-focusable {
+  position: relative;
+  outline: none;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition-property: transform, opacity;
+  transition-duration: var(--sd-dur-focus);
+  transition-timing-function: var(--sd-ease-focus);
+  will-change: transform, opacity;
+}
+
+.sd-focusable::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  border: 2px solid var(--sd-accent-primary);
+  box-shadow: 0 0 18px var(--sd-accent-primary-glow);
+  pointer-events: none;
+  opacity: 0;
+  transition-property: opacity;
+  transition-duration: var(--sd-dur-focus);
+  transition-timing-function: var(--sd-ease-focus);
+}
+
+.sd-focusable:hover,
+.sd-focusable:focus-visible,
+.sd-focusable[data-focused='true'] {
+  transform: translate3d(0, 0, 0) scale(var(--sd-scale-focus));
+  background-color: var(--sd-bg-surface-hover);
+}
+
+.sd-focusable:hover::after,
+.sd-focusable:focus-visible::after,
+.sd-focusable[data-focused='true']::after {
+  opacity: 1;
+}
+
+.sd-focusable:active,
+.sd-focusable[data-pressed='true'] {
+  transform: translate3d(0, 0, 0) scale(var(--sd-scale-press));
+  transition-duration: var(--sd-dur-press);
+}
+
+/*
+ * Biến thể focus cho dòng danh sách ngang dài (VD: dòng gợi ý tìm kiếm trên TV):
+ * Giữ viền sáng Cyan & nền nổi mượt 180ms nhưng KHÔNG phóng ngang quá cỡ gây cắt mép khung cuộn.
+ */
+.sd-focusable-row {
+  position: relative;
+  outline: none;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition-property: transform, opacity;
+  transition-duration: var(--sd-dur-focus);
+  transition-timing-function: var(--sd-ease-focus);
+  will-change: transform, opacity;
+}
+
+.sd-focusable-row::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 2px solid var(--sd-accent-primary);
+  box-shadow: 0 0 14px var(--sd-accent-primary-glow);
+  pointer-events: none;
+  opacity: 0;
+  transition-property: opacity;
+  transition-duration: var(--sd-dur-focus);
+  transition-timing-function: var(--sd-ease-focus);
+}
+
+.sd-focusable-row:hover,
+.sd-focusable-row:focus-visible,
+.sd-focusable-row[data-focused='true'] {
+  background-color: var(--sd-bg-surface-hover);
+}
+
+.sd-focusable-row:hover::after,
+.sd-focusable-row:focus-visible::after,
+.sd-focusable-row[data-focused='true']::after {
+  opacity: 1;
+}
+
+.sd-focusable-row:active,
+.sd-focusable-row[data-pressed='true'] {
+  transform: translate3d(0, 0, 0) scale(0.99);
+  transition-duration: var(--sd-dur-press);
+}
+
+/* Chuyển đổi khung Bàn phím <-> Danh sách Đã chọn (220ms ease-out, fade + translateY(8px)) */
+@keyframes sd-panel-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, var(--sd-panel-offset-y), 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.sd-panel-enter {
+  animation: sd-panel-enter var(--sd-dur-panel) var(--sd-ease-panel) forwards;
+  will-change: transform, opacity;
+}
+
+/* Phóng to / Thu nhỏ video Fullscreen (Thu phóng: 280ms cubic-bezier(0.4, 0, 0.2, 1)) */
+.sd-video-zoom {
+  transition-property: transform, opacity;
+  transition-duration: var(--sd-dur-zoom);
+  transition-timing-function: var(--sd-ease-zoom);
+  will-change: transform, opacity;
+}
+
+/* Toast thông báo thêm bài (trượt mượt 200ms) */
+@keyframes sd-toast-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.sd-toast-enter {
+  animation: sd-toast-enter var(--sd-dur-toast) var(--sd-ease-focus) forwards;
+  will-change: transform, opacity;
+}
+
+/* Marquee êm cho dòng chữ "Đang phát: ..." khi vượt quá chiều rộng */
+@keyframes sd-marquee {
+  0%,
+  12% {
+    transform: translate3d(0, 0, 0);
+  }
+  88%,
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.sd-marquee-viewport {
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.sd-marquee-track {
+  display: inline-flex;
+  align-items: center;
+  gap: 3rem;
+  white-space: nowrap;
+  will-change: transform;
+  animation: sd-marquee 16s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-focusable,
+  .sd-focusable::after,
+  .sd-panel-enter,
+  .sd-video-zoom,
+  .sd-toast-enter,
+  .sd-marquee-track {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

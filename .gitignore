@@ -1,0 +1,27 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+apps/tv/tizen-package/
+*.wgt
+*.tsbuildinfo
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Local SQLite databases
+apps/server/data/
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+
+# Logs & caches
+npm-debug.log*
+.vite/
+.DS_Store
+Thumbs.db

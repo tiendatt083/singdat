@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <!-- Ocean Twilight satin surface -->
+    <linearGradient id="sd-tile" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1E4352" />
+      <stop offset="55%" stop-color="#142C38" />
+      <stop offset="100%" stop-color="#0B1920" />
+    </linearGradient>
+
+    <!-- Subtle sea-glass hairline border -->
+    <linearGradient id="sd-edge" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.24" />
+      <stop offset="50%" stop-color="#FFFFFF" stop-opacity="0.06" />
+      <stop offset="100%" stop-color="#2DD4BF" stop-opacity="0.34" />
+    </linearGradient>
+
+    <!-- Fresh Seafoam Teal accent -->
+    <linearGradient id="sd-cyan" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#5EEAD4" />
+      <stop offset="100%" stop-color="#14B8A6" />
+    </linearGradient>
+  </defs>
+
+  <!-- Minimalist App Tile -->
+  <rect x="0" y="0" width="512" height="512" rx="112" fill="url(#sd-tile)" />
+  <rect
+    x="2"
+    y="2"
+    width="508"
+    height="508"
+    rx="110"
+    fill="none"
+    stroke="url(#sd-edge)"
+    stroke-width="4"
+  />
+
+  <!-- Architectural Geometric Monogram: 180°-Symmetric Split "S" -->
+  <g transform="translate(256, 256)">
+    <!-- Upper platinum-white ribbon (ends cleanly at y = -10) -->
+    <path
+      d="M 94 -138 L -38 -138 C -88 -138 -120 -108 -120 -68 C -120 -30 -92 -10 -44 -10 L 36 -10 C 48 -10 58 -19 58 -31 C 58 -43 48 -52 36 -52 L -42 -52 C -64 -52 -74 -58 -74 -72 C -74 -86 -62 -94 -36 -94 L 94 -94 C 108 -94 118 -104 118 -116 C 118 -128 108 -138 94 -138 Z"
+      fill="#F8FAFC"
+    />
+
+    <!-- Exact 180° mirror in signature Cyan (starts cleanly at y = +10 -> 20px crisp gap) -->
+    <path
+      transform="rotate(180)"
+      d="M 94 -138 L -38 -138 C -88 -138 -120 -108 -120 -68 C -120 -30 -92 -10 -44 -10 L 36 -10 C 48 -10 58 -19 58 -31 C 58 -43 48 -52 36 -52 L -42 -52 C -64 -52 -74 -58 -74 -72 C -74 -86 -62 -94 -36 -94 L 94 -94 C 108 -94 118 -104 118 -116 C 118 -128 108 -138 94 -138 Z"
+      fill="url(#sd-cyan)"
+    />
+  </g>
+</svg>

@@ -1,0 +1,32 @@
+{
+  "name": "singdat",
+  "version": "0.1.0",
+  "private": true,
+  "description": "SingDat - Ứng dụng karaoke gia đình đồng bộ Smart TV & Mobile",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  },
+  "scripts": {
+    "build:shared": "npm run build -w @singdat/shared",
+    "build:tv": "npm run build -w @singdat/tv",
+    "build:tizen": "npm run build:shared && npm run build:tizen -w @singdat/tv",
+    "build:mobile": "npm run build -w @singdat/mobile",
+    "build:server": "npm run build -w @singdat/server",
+    "build": "npm run build:shared && npm run build:tv && npm run build:mobile && npm run build:server",
+    "dev:tv": "npm run dev -w @singdat/tv",
+    "dev:mobile": "npm run dev -w @singdat/mobile",
+    "dev:server": "npm run dev -w @singdat/server",
+    "seed": "npm run seed -w @singdat/server",
+    "seed:playlists": "npm run seed:playlists -w @singdat/server",
+    "typecheck:shared": "npm run typecheck -w @singdat/shared",
+    "typecheck:tv": "npm run typecheck -w @singdat/tv",
+    "typecheck:mobile": "npm run typecheck -w @singdat/mobile",
+    "typecheck:server": "npm run typecheck -w @singdat/server",
+    "typecheck": "npm run build:shared && npm run typecheck:shared && npm run typecheck:tv && npm run typecheck:mobile && npm run typecheck:server"
+  }
+}

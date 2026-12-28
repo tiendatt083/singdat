@@ -1,0 +1,30 @@
+{
+  "name": "@singdat/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./design-tokens": {
+      "types": "./dist/design/design-tokens.d.ts",
+      "default": "./dist/design/design-tokens.js"
+    },
+    "./tailwind-preset": {
+      "types": "./dist/design/tailwind-preset.d.ts",
+      "default": "./dist/design/tailwind-preset.js"
+    },
+    "./theme.css": "./src/design/theme.css"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3"
+  }
+}

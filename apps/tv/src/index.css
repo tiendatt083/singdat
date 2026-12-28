@@ -1,0 +1,15 @@
+@import '@singdat/shared/theme.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Ẩn hoàn toàn thanh cuộn trình duyệt trên TV nhưng vẫn cuộn dọc mượt mà */
+.sd-tv-scroll {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.sd-tv-scroll::-webkit-scrollbar {
+  display: none;
+}
