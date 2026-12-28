@@ -305,24 +305,28 @@ function getRightPanelEntry(
     if (fromSide === 'left') {
       return itemAt(kbdRows[1], 0) ?? itemAt(kbdRows[0], 0);
     }
+    // Từ thanh đáy (Thu phóng / Đã chọn) nhấn Lên -> luôn vào phím Space (an toàn, không rơi vào nút Xóa hết)
     const bottomRow = kbdRows[4];
-    if (fromSide === 'bottom-left') {
-      return itemAt(bottomRow, 1) ?? itemAt(bottomRow, 0);
-    }
-    return lastItem(bottomRow) ?? itemAt(bottomRow, 0);
+    const spaceKey = bottomRow?.find((el) => el.getAttribute('data-tv-id') === 'kbd-space');
+    return spaceKey ?? itemAt(bottomRow, 0);
   }
 
   const queueRows = getQueueRows();
   if (queueRows.length > 0) {
+    const allQueueBtns = getZoneFocusables('queue');
+    const visibleBtns = getVisibleItemsInScrollBox(allQueueBtns);
+
     if (fromSide === 'top') {
+      // Từ nút QR trên cùng nhấn Xuống -> vào nút Phát ngay (▶) của dòng đầu, tuyệt đối không rơi vào nút Xóa (🗑)
       const firstRow = queueRows[0];
-      return lastItem(firstRow) ?? itemAt(firstRow, 0);
+      const playNowBtn = firstRow?.find(
+        (b) => b.getAttribute('data-tv-queue-col') === '2',
+      );
+      return playNowBtn ?? itemAt(firstRow, 0);
     }
     if (fromSide === 'left') {
-      const allQueueBtns = getZoneFocusables('queue');
-      const visible = getVisibleItemsInScrollBox(allQueueBtns);
       const visRowNum = Number(
-        itemAt(visible, 0)?.getAttribute('data-tv-queue-row') ?? '0',
+        itemAt(visibleBtns, 0)?.getAttribute('data-tv-queue-row') ?? '0',
       );
       const targetRow =
         queueRows.find(
@@ -330,10 +334,17 @@ function getRightPanelEntry(
         ) ?? queueRows[0];
       return itemAt(targetRow, 0);
     }
-    const lastRow = queueRows[queueRows.length - 1];
-    return fromSide === 'bottom-right'
-      ? lastItem(lastRow) ?? itemAt(lastRow, 0)
-      : itemAt(lastRow, 0);
+
+    // Từ thanh đáy (Thu phóng / Đã chọn) nhấn Lên -> luôn vào đúng nút 3 gạch (≡, cột 0) của dòng cuối đang nhìn thấy
+    // (thẳng trục phía trên nút "Đã chọn" và không bao giờ rơi vào nút thùng rác 🗑)
+    const lastVisRowNum = Number(
+      lastItem(visibleBtns)?.getAttribute('data-tv-queue-row') ?? '-1',
+    );
+    const targetBottomRow =
+      queueRows.find(
+        (row) => Number(itemAt(row, 0)?.getAttribute('data-tv-queue-row') ?? '-1') === lastVisRowNum,
+      ) ?? queueRows[queueRows.length - 1];
+    return itemAt(targetBottomRow, 0);
   }
 
   // Hàng chờ đang trống -> nối mượt sang QR hoặc thanh đáy
