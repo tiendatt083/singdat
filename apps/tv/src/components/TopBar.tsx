@@ -9,7 +9,6 @@ import { SingDatLogo } from './SingDatLogo';
  */
 export function TopBar() {
   const currentSong = useKaraokeStore((s) => s.currentSong);
-  const volume = useKaraokeStore((s) => s.volume);
   const roomCode = useKaraokeStore((s) => s.roomCode);
   const connectionStatus = useKaraokeStore((s) => s.connectionStatus);
   const connectedDevicesCount = useKaraokeStore((s) => s.connectedDevicesCount);
@@ -97,43 +96,8 @@ export function TopBar() {
         </div>
       </div>
 
-      {/* Bên phải: Âm lượng tinh gọn (không khung viền) + Nút Kết nối điện thoại (QR) */}
-      <div className="flex items-center gap-4 shrink-0">
-        <div
-          data-testid="topbar-volume"
-          className="flex items-center gap-2.5 text-ink-secondary select-none pr-1"
-          aria-label={`Âm lượng ${volume}%`}
-        >
-          <svg
-            className="w-5 h-5 text-accent-primary shrink-0"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-            {volume > 0 ? (
-              <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-            ) : (
-              <line x1="22" y1="9" x2="16" y2="15" />
-            )}
-          </svg>
-          <div className="w-16 h-1.5 rounded-full bg-white/15 overflow-hidden shrink-0">
-            <div
-              style={{
-                transform: `scaleX(${Math.max(0, Math.min(1, volume / 100))})`,
-              }}
-              className="h-full w-full origin-left bg-accent-primary transition-transform duration-focus ease-focus"
-            />
-          </div>
-          <span className="text-[14px] font-medium text-ink-secondary min-w-[38px] text-right tabular-nums shrink-0">
-            {volume}%
-          </span>
-        </div>
-
+      {/* Bên phải: Nút Kết nối điện thoại (QR) */}
+      <div className="flex items-center shrink-0">
         <button
           type="button"
           data-tv-focusable="true"

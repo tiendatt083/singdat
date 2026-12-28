@@ -48,7 +48,7 @@ export function MobileBottomBar({
           boxShadow:
             'inset 0 1.5px 1px rgba(255, 255, 255, 0.58), inset 0 -1.5px 2px rgba(61, 245, 223, 0.24), 0 16px 36px rgba(5, 20, 30, 0.45)',
         }}
-        className="pointer-events-auto relative w-full md:w-auto grid grid-cols-7 md:inline-flex items-center gap-0.5 md:gap-1.5 p-1.5 rounded-full border border-white/35"
+        className="pointer-events-auto relative w-full md:w-auto grid grid-cols-5 md:inline-flex items-center gap-1 md:gap-1.5 p-1.5 rounded-full border border-white/35"
       >
         {/* Lớp ánh bóng thủy tinh lỏng phản chiếu nửa trên */}
         <span
@@ -56,32 +56,7 @@ export function MobileBottomBar({
           className="pointer-events-none absolute inset-x-4 top-0 h-1/2 rounded-full bg-gradient-to-b from-white/20 to-transparent"
         />
 
-        {/* 1. Giảm */}
-        <button
-          type="button"
-          data-testid="mob-ctrl-vol-down"
-          onClick={() => onControl('vol_down')}
-          className={dockBtnClass}
-        >
-          <svg
-            className="w-5 h-5 md:w-6 md:h-6 text-accent-primary shrink-0 drop-shadow-[0_1px_2px_rgba(0,0,0,0.4)]"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-            <line x1="16" y1="12" x2="22" y2="12" />
-          </svg>
-          <span className="text-[10px] md:text-[14px] font-semibold leading-tight text-center whitespace-nowrap drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]">
-            Giảm
-          </span>
-        </button>
-
-        {/* 2. Dừng / Tiếp tục */}
+        {/* 1. Dừng / Tiếp tục */}
         <button
           type="button"
           data-testid="mob-ctrl-toggle-play"
@@ -110,40 +85,12 @@ export function MobileBottomBar({
               <path d="M6.5 4.8a1 1 0 0 1 1.52-.85l11.2 7.2a1 1 0 0 1 0 1.7l-11.2 7.2A1 1 0 0 1 6.5 19.2V4.8z" />
             </svg>
           )}
-          <span className="text-[10px] md:text-[14px] font-semibold leading-tight text-center whitespace-nowrap drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]">
+          <span className="text-[10.5px] md:text-[14px] font-semibold leading-tight text-center whitespace-nowrap drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]">
             {isPlaying ? 'Dừng' : 'Tiếp tục'}
           </span>
         </button>
 
-        {/* 3. Tăng */}
-        <button
-          type="button"
-          data-testid="mob-ctrl-vol-up"
-          onClick={() => onControl('vol_up')}
-          className={dockBtnClass}
-        >
-          <svg
-            className="w-5 h-5 md:w-6 md:h-6 text-accent-primary shrink-0 drop-shadow-[0_1px_2px_rgba(0,0,0,0.4)]"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-            <line x1="19" y1="9" x2="19" y2="15" />
-            <line x1="16" y1="12" x2="22" y2="12" />
-          </svg>
-          <span className="text-[10px] md:text-[14px] font-semibold leading-tight text-center whitespace-nowrap drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]">
-            Tăng
-          </span>
-        </button>
-
-        <span aria-hidden="true" className="hidden md:block w-px h-6 bg-white/30 mx-0.5 shrink-0" />
-
-        {/* 4. Phát lại */}
+        {/* 2. Phát lại */}
         <button
           type="button"
           data-testid="mob-ctrl-replay"

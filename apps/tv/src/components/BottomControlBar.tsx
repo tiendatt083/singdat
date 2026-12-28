@@ -11,7 +11,6 @@ export function BottomControlBar() {
   const rightPanelMode = useKaraokeStore((s) => s.rightPanelMode);
   const queueLength = useKaraokeStore((s) => s.queue.length);
 
-  const changeVolume = useKaraokeStore((s) => s.changeVolume);
   const togglePlay = useKaraokeStore((s) => s.togglePlay);
   const replaySong = useKaraokeStore((s) => s.replaySong);
   const nextSong = useKaraokeStore((s) => s.nextSong);
@@ -49,33 +48,8 @@ export function BottomControlBar() {
           className="pointer-events-none absolute inset-x-4 top-0 h-1/2 rounded-full bg-gradient-to-b from-white/20 to-transparent"
         />
 
-        {/* Nhóm 1: Âm lượng & Phát/Dừng */}
-        {/* 1. Giảm */}
-        <button
-          type="button"
-          data-tv-focusable="true"
-          data-tv-id="ctrl-vol-down"
-          data-testid="btn-vol-down"
-          onClick={() => changeVolume(-10)}
-          className={dockBtnClass}
-        >
-          <svg
-            className="w-6 h-6 xl:w-7 xl:h-7 text-accent-primary shrink-0 drop-shadow-[0_1px_3px_rgba(0,0,0,0.4)]"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-            <line x1="16" y1="12" x2="22" y2="12" />
-          </svg>
-          <span className="whitespace-nowrap drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]">Giảm</span>
-        </button>
-
-        {/* 2. Dừng / Tiếp tục */}
+        {/* Nhóm 1: Điều khiển phát bài (Dừng/Tiếp tục, Phát lại, Qua bài) */}
+        {/* 1. Dừng / Tiếp tục */}
         <button
           type="button"
           data-tv-focusable="true"
@@ -113,37 +87,7 @@ export function BottomControlBar() {
           </span>
         </button>
 
-        {/* 3. Tăng */}
-        <button
-          type="button"
-          data-tv-focusable="true"
-          data-tv-id="ctrl-vol-up"
-          data-testid="btn-vol-up"
-          onClick={() => changeVolume(10)}
-          className={dockBtnClass}
-        >
-          <svg
-            className="w-6 h-6 xl:w-7 xl:h-7 text-accent-primary shrink-0 drop-shadow-[0_1px_3px_rgba(0,0,0,0.4)]"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            aria-hidden="true"
-          >
-            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-            <line x1="19" y1="9" x2="19" y2="15" />
-            <line x1="16" y1="12" x2="22" y2="12" />
-          </svg>
-          <span className="whitespace-nowrap drop-shadow-[0_1px_2px_rgba(0,0,0,0.45)]">Tăng</span>
-        </button>
-
-        {/* Vạch ngăn cách kính mờ kiểu macOS Dock */}
-        <span aria-hidden="true" className="w-px h-7 bg-white/30 mx-1 shrink-0" />
-
-        {/* Nhóm 2: Điều hướng bài hát */}
-        {/* 4. Phát lại */}
+        {/* 2. Phát lại */}
         <button
           type="button"
           data-tv-focusable="true"

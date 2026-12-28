@@ -32,7 +32,7 @@ interface PersistedTvData {
 }
 
 const STORAGE_KEY = 'singdat_tv_master_v1';
-const DEFAULT_VOLUME = 80;
+const DEFAULT_VOLUME = 100;
 const SCORE_DISPLAY_MS = 5000;
 
 let toastCounter = 0;

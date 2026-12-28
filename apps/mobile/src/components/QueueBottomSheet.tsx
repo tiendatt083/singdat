@@ -238,7 +238,7 @@ export function QueueBottomSheet({
         </div>
 
         {/* Nội dung Hàng chờ */}
-        <div className="flex-1 overflow-y-auto p-3.5">
+        <div className="flex-1 overflow-y-auto no-scrollbar p-3.5">
           <QueueListContent
             queue={queue}
             onPlayNow={onPlayNow}

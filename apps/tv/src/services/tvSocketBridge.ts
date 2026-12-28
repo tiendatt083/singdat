@@ -275,6 +275,7 @@ class TvSocketBridge {
       });
 
       // Cập nhật số lượng thiết bị đang kết nối khi có điện thoại vào/ra
+      // và đẩy ngay state:sync mới nhất khi có điện thoại mới vào phòng để đảm bảo khớp 100% bài đang phát
       socket.on(SOCKET_EVENTS.STATE_SYNC, (payload) => {
         try {
           const mobileCount = payload.state.clients.filter(
@@ -283,6 +284,9 @@ class TvSocketBridge {
           useKaraokeStore.getState().setConnectionInfo({
             connectedDevicesCount: mobileCount,
           });
+          if (payload.reason === 'client_joined') {
+            this.pushStateSyncNow();
+          }
         } catch {
           // Bỏ qua
         }
@@ -369,14 +373,23 @@ class TvSocketBridge {
   }
 
   private subscribeToMasterStore(): void {
-    this.lastFingerprint = buildSyncFingerprint(useKaraokeStore.getState());
+    const initial = useKaraokeStore.getState();
+    this.lastFingerprint = buildSyncFingerprint(initial);
+    let lastCriticalKey = `${initial.currentSong?.queueId ?? 'none'}|${initial.isPlaying ? '1' : '0'}|${initial.isFullscreen ? '1' : '0'}`;
 
     this.unsubscribeStore = useKaraokeStore.subscribe((state) => {
       const nextFingerprint = buildSyncFingerprint(state);
       if (nextFingerprint === this.lastFingerprint) return;
 
       this.lastFingerprint = nextFingerprint;
-      this.scheduleStateSync();
+      const nextCriticalKey = `${state.currentSong?.queueId ?? 'none'}|${state.isPlaying ? '1' : '0'}|${state.isFullscreen ? '1' : '0'}`;
+      if (nextCriticalKey !== lastCriticalKey) {
+        lastCriticalKey = nextCriticalKey;
+        // Đẩy ngay lập tức không chờ throttle khi đổi bài / Dừng-Phát / Thu phóng
+        this.pushStateSyncNow();
+      } else {
+        this.scheduleStateSync();
+      }
     });
   }
 

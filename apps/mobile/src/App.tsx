@@ -127,7 +127,7 @@ export function App() {
                 </span>
               </div>
 
-              <div className="flex-1 overflow-y-auto pr-1">
+              <div className="flex-1 overflow-y-auto no-scrollbar">
                 <QueueListContent
                   queue={queue}
                   onPlayNow={(queueId, title) => sendPlayNowQueueItem(queueId, title)}

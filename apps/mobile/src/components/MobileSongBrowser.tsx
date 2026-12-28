@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { Category, Song } from '@singdat/shared';
 import {
   fetchRecommendedSongs,
@@ -14,8 +14,22 @@ const MOBILE_CATEGORY_TABS: readonly { id: Category; label: string }[] = [
   { id: 'dj', label: 'DJ' },
 ] as const;
 
-const PAGE_LIMIT = 12;
+const BATCH_LIMIT = 24;
+const MAX_DISPLAY_SONGS = 150;
 const SEARCH_DEBOUNCE_MS = 220;
+
+function mergeUniqueSongs(prev: Song[], next: Song[]): Song[] {
+  const seen = new Set(prev.map((s) => s.videoId));
+  const merged = [...prev];
+  for (const song of next) {
+    if (merged.length >= MAX_DISPLAY_SONGS) break;
+    if (!seen.has(song.videoId)) {
+      seen.add(song.videoId);
+      merged.push(song);
+    }
+  }
+  return merged;
+}
 
 interface MobileSongBrowserProps {
   onSelectSong: (song: Song) => void;
@@ -24,12 +38,7 @@ interface MobileSongBrowserProps {
 }
 
 /**
- * Tìm kiếm tức thì & 5 tab thể loại trên Mobile:
- * - Ô nhập dùng bàn phím gốc điện thoại (hỗ trợ tiếng Việt & giọng nói) + nút Xóa nhanh.
- * - 5 tab cuộn ngang đúng thứ tự: Karaoke, All, REMIX, Vinahouse, DJ.
- * - Debounce 220ms gọi /api/songs/search, rỗng gọi /api/songs/recommended.
- * - Nếu < 6 kết quả và q.length >= 3 -> hiện nút "Tìm thêm trên YouTube".
- * - Mỗi dòng kết quả có nút "Chọn bài" (Cyan) và nút "Ưu tiên" (Magenta).
+ * Tìm kiếm tức thì & 5 tab thể loại trên Mobile/Desktop (cuộn trượt mượt như bản TV, không chia trang).
  */
 export function MobileSongBrowser({
   onSelectSong,
@@ -40,20 +49,19 @@ export function MobileSongBrowser({
   const [searchQuery, setSearchQuery] = useState('');
   const [songs, setSongs] = useState<Song[]>([]);
   const [page, setPage] = useState(1);
-  const [totalPages, setTotalPages] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
   const [totalSongs, setTotalSongs] = useState(0);
   const [canFetchMore, setCanFetchMore] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [isFetchingYoutube, setIsFetchingYoutube] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [justAddedKey, setJustAddedKey] = useState<string | null>(null);
 
   const feedbackTimerRef = useRef<number | null>(null);
+  const loadMoreSentinelRef = useRef<HTMLDivElement | null>(null);
 
-  useEffect(() => {
-    setPage(1);
-  }, [activeCategory, searchQuery]);
-
+  // Nạp batch đầu tiên khi đổi tab hoặc từ khóa
   useEffect(() => {
     const controller = new AbortController();
     const trimmed = searchQuery.trim();
@@ -62,30 +70,35 @@ export function MobileSongBrowser({
     const timer = window.setTimeout(async () => {
       setIsLoading(true);
       setErrorMsg(null);
+      setPage(1);
       try {
         if (!trimmed) {
           const data = await fetchRecommendedSongs(
             activeCategory,
-            page,
-            PAGE_LIMIT,
+            1,
+            BATCH_LIMIT,
             controller.signal,
           );
-          setSongs(data.items);
-          setTotalPages(data.totalPages);
+          const initial = data.items.slice(0, MAX_DISPLAY_SONGS);
+          setSongs(initial);
+          setHasMore(1 < data.totalPages && initial.length < MAX_DISPLAY_SONGS);
           setTotalSongs(data.total);
           setCanFetchMore(false);
         } else {
           const data = await fetchSearchSongs(
             trimmed,
             activeCategory,
-            page,
-            PAGE_LIMIT,
+            1,
+            BATCH_LIMIT,
             controller.signal,
           );
-          setSongs(data.items);
-          setTotalPages(data.totalPages);
+          const initial = data.items.slice(0, MAX_DISPLAY_SONGS);
+          setSongs(initial);
+          setHasMore(1 < data.totalPages && initial.length < MAX_DISPLAY_SONGS);
           setTotalSongs(data.total);
-          setCanFetchMore(data.canFetchMoreFromYoutube || (data.total < 6 && trimmed.length >= 3));
+          setCanFetchMore(
+            data.canFetchMoreFromYoutube || (data.total < 6 && trimmed.length >= 3),
+          );
         }
       } catch (err) {
         if (!controller.signal.aborted) {
@@ -102,7 +115,52 @@ export function MobileSongBrowser({
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [activeCategory, searchQuery, page]);
+  }, [activeCategory, searchQuery]);
+
+  // Tự nạp thêm bài khi người dùng cuộn xuống gần cuối (tối đa 150 bài)
+  const loadNextBatch = useCallback(async () => {
+    if (!hasMore || isLoading || isLoadingMore || isFetchingYoutube) return;
+
+    const nextPage = page + 1;
+    const trimmed = searchQuery.trim();
+    setIsLoadingMore(true);
+
+    try {
+      const data = trimmed
+        ? await fetchSearchSongs(trimmed, activeCategory, nextPage, BATCH_LIMIT)
+        : await fetchRecommendedSongs(activeCategory, nextPage, BATCH_LIMIT);
+
+      let nextCount = 0;
+      setSongs((prev) => {
+        const merged = mergeUniqueSongs(prev, data.items);
+        nextCount = merged.length;
+        return merged;
+      });
+      setPage(nextPage);
+      setHasMore(nextPage < data.totalPages && nextCount < MAX_DISPLAY_SONGS);
+    } catch {
+      // Giữ nguyên danh sách hiện tại
+    } finally {
+      setIsLoadingMore(false);
+    }
+  }, [activeCategory, hasMore, isFetchingYoutube, isLoading, isLoadingMore, page, searchQuery]);
+
+  useEffect(() => {
+    const sentinel = loadMoreSentinelRef.current;
+    if (!sentinel || !hasMore) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          void loadNextBatch();
+        }
+      },
+      { rootMargin: '280px' },
+    );
+
+    observer.observe(sentinel);
+    return () => observer.disconnect();
+  }, [hasMore, loadNextBatch]);
 
   useEffect(() => {
     return () => {
@@ -129,10 +187,11 @@ export function MobileSongBrowser({
 
     setIsFetchingYoutube(true);
     try {
-      const data = await fetchYoutubeMoreSongs(trimmed, activeCategory, 1, PAGE_LIMIT);
+      const data = await fetchYoutubeMoreSongs(trimmed, activeCategory, 1, BATCH_LIMIT);
+      const initial = data.items.slice(0, MAX_DISPLAY_SONGS);
       setPage(1);
-      setSongs(data.items);
-      setTotalPages(data.totalPages);
+      setSongs(initial);
+      setHasMore(1 < data.totalPages && initial.length < MAX_DISPLAY_SONGS);
       setTotalSongs(data.total);
       setCanFetchMore(false);
       onNotify(
@@ -149,7 +208,7 @@ export function MobileSongBrowser({
   };
 
   const trimmedQuery = searchQuery.trim();
-  const showSkeleton = isLoading || isFetchingYoutube;
+  const showSkeleton = (isLoading || isFetchingYoutube) && songs.length === 0;
 
   return (
     <section className="flex flex-col gap-3">
@@ -359,28 +418,13 @@ export function MobileSongBrowser({
           </button>
         )}
 
-        {/* Phân trang gọn gàng */}
-        {totalPages > 1 && !showSkeleton && (
-          <div className="flex items-center justify-between gap-3 pt-1">
-            <button
-              type="button"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="sd-focusable sd-surface rounded-xl px-4 h-10 text-mobile-body font-semibold disabled:opacity-35 disabled:pointer-events-none"
-            >
-              ← Trước
-            </button>
-            <span className="text-mobile-caption font-semibold text-ink-secondary tabular-nums">
-              Trang {page} / {totalPages}
-            </span>
-            <button
-              type="button"
-              disabled={page >= totalPages}
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="sd-focusable sd-surface rounded-xl px-4 h-10 text-mobile-body font-semibold disabled:opacity-35 disabled:pointer-events-none"
-            >
-              Sau →
-            </button>
+        {/* Điểm kích hoạt tự nạp thêm bài khi cuộn xuống gần cuối (không chia trang) */}
+        {hasMore && !showSkeleton && (
+          <div
+            ref={loadMoreSentinelRef}
+            className="py-4 text-center text-mobile-caption text-ink-secondary"
+          >
+            {isLoadingMore ? 'Đang tải thêm bài hát...' : ''}
           </div>
         )}
       </div>
