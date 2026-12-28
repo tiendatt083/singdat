@@ -196,7 +196,7 @@ export function MobileBottomBar({
           </span>
           <span
             data-testid="mob-queue-badge"
-            className="absolute -top-1 right-0.5 md:static min-w-[20px] md:min-w-[24px] h-5 md:h-6 px-1.5 rounded-full bg-accent-secondary text-white text-[11px] md:text-[13px] font-bold flex items-center justify-center tabular-nums shadow-sm"
+            className="absolute top-0.5 right-1 z-10 md:static min-w-[20px] md:min-w-[24px] h-[18px] md:h-6 px-1.5 rounded-full bg-accent-secondary text-white text-[10px] md:text-[13px] font-bold flex items-center justify-center tabular-nums shadow-sm"
           >
             {queueLength}
           </span>

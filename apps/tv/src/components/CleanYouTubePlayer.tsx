@@ -191,14 +191,14 @@ export function CleanYouTubePlayer({ className = '' }: CleanYouTubePlayerProps) 
                 requestBestQuality(target);
               }
 
-              // PLAYING (1) -> xóa timer lỗi cũ & đợi 650ms để icon bezel mặc định của YouTube tắt hẳn rồi mới mở video
+              // PLAYING (1) -> xóa timer lỗi cũ & đợi 950ms để icon bezel & vệt mờ mặc định của YouTube tắt hẳn rồi mới mở video
               if (data === 1) {
                 clearErrorSkipTimer();
                 clearBezelHideTimer();
                 bezelHideTimerRef.current = window.setTimeout(() => {
                   bezelHideTimerRef.current = null;
                   setHasStartedCurrent(true);
-                }, 650);
+                }, 950);
                 const store = useKaraokeStore.getState();
                 if (!store.isPlaying && store.currentSong) {
                   store.togglePlay(true);
@@ -298,15 +298,20 @@ export function CleanYouTubePlayer({ className = '' }: CleanYouTubePlayerProps) 
     }
   }, [currentSong]);
 
-  // 3. Đồng bộ Play / Pause
+  // 3. Đồng bộ Play / Pause (giữ lớp che 950ms khi vừa Tiếp tục từ Tạm dừng để ẩn sạch icon bezel của YouTube)
   useEffect(() => {
     const player = playerRef.current;
     if (!player || !isPlayerReadyRef.current || !currentSong) return;
 
     try {
       if (isPlaying) {
+        if (ytState === 2) {
+          clearBezelHideTimer();
+          setHasStartedCurrent(false);
+        }
         player.playVideo();
       } else {
+        clearBezelHideTimer();
         player.pauseVideo();
       }
     } catch {

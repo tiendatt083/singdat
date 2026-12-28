@@ -65,7 +65,17 @@ export function MobileSongBrowser({
 
   const dismissKeyboard = () => {
     searchInputRef.current?.blur();
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   };
+
+  // Tự cuộn về đầu danh sách mỗi khi đổi tab hoặc gõ từ khóa tìm kiếm mới
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.scrollY > 0) {
+      window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+    }
+  }, [activeCategory, searchQuery]);
 
   // Nạp batch đầu tiên khi đổi tab hoặc từ khóa
   useEffect(() => {
@@ -359,15 +369,15 @@ export function MobileSongBrowser({
                   data-testid={`mobile-song-${idx}`}
                   className="sd-surface rounded-2xl p-2.5 md:p-3 flex flex-col justify-between gap-2 md:gap-2.5"
                 >
-                  <div className="flex items-center gap-3 md:flex-col md:items-stretch md:gap-2">
+                  <div className="flex items-center gap-2.5 md:flex-col md:items-stretch md:gap-2">
                     <img
                       src={song.thumbnail}
                       alt={song.title}
                       loading="lazy"
-                      className="w-36 md:w-full aspect-video rounded-xl object-cover bg-[#122B38] shrink-0"
+                      className="w-32 md:w-full aspect-video rounded-xl object-cover bg-[#122B38] shrink-0"
                     />
                     <div className="min-w-0 flex-1 w-full">
-                      <h3 className="text-mobile-title font-semibold text-ink-primary line-clamp-2 md:min-h-[2.8em]">
+                      <h3 className="text-[13.5px] leading-[1.35] md:text-[15px] font-semibold text-ink-primary line-clamp-3 md:line-clamp-2 md:min-h-[2.7em]">
                         {song.title}
                       </h3>
                     </div>
