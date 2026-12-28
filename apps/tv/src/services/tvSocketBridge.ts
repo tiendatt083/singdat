@@ -205,6 +205,7 @@ class TvSocketBridge {
           switch (payload.action) {
             case 'add':
               store.enqueueSong(payload.song, {
+                queueId: payload.queueId,
                 addedBy: payload.addedBy || payload.fromClientName,
                 addedByClientId: payload.fromClientId,
                 priority: payload.priority,

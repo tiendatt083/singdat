@@ -105,7 +105,7 @@ export function KaraokeScoreOverlay({
       </span>
 
       {/* Con số điểm nổi bật */}
-      <div className="flex items-baseline justify-center gap-2">
+      <div className="flex items-baseline justify-center space-x-2">
         <span
           className={`font-extrabold tabular-nums leading-none bg-gradient-to-r from-accent-primary via-ink-primary to-accent-secondary bg-clip-text text-transparent ${
             isFullscreen ? 'text-[156px]' : 'text-[76px] xl:text-[92px]'

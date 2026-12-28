@@ -119,12 +119,9 @@ function readPersistedData(): PersistedTvData {
     const queue = Array.isArray(parsed.queue)
       ? parsed.queue.filter(isValidQueueItem)
       : [];
-    const volume =
-      typeof parsed.volume === 'number' && Number.isFinite(parsed.volume)
-        ? clampVolume(parsed.volume)
-        : DEFAULT_VOLUME;
 
-    return { queue, volume };
+    // Luôn giữ âm lượng YouTube trên TV = 100% (âm lượng chỉnh bằng loa Tivi, tránh bị kẹt mức nhỏ từ bản cũ)
+    return { queue, volume: DEFAULT_VOLUME };
   } catch {
     return { queue: [], volume: DEFAULT_VOLUME };
   }
@@ -163,6 +160,7 @@ function syncTizenSystemVolume(targetVolume: number, delta?: number): void {
 }
 
 export interface EnqueueOptions {
+  queueId?: string;
   addedBy?: string;
   addedByClientId?: string;
   priority?: boolean;
@@ -285,7 +283,7 @@ export const useKaraokeStore = create<KaraokeMasterState>((set, get) => {
 
     enqueueSong: (song, options) => {
       const item: QueueItem = {
-        queueId: generateQueueId(),
+        queueId: options?.queueId?.trim() || generateQueueId(),
         song,
         addedBy: options?.addedBy?.trim() || 'Smart TV',
         addedByClientId: options?.addedByClientId?.trim() || 'tv_local',

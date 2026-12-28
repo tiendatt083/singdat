@@ -109,6 +109,8 @@ export type QueueCommandPayload =
       roomCode: string;
       action: 'add';
       song: Song;
+      /** Mã queueId đồng bộ nhất quán giữa Server -> TV -> Mobile */
+      queueId?: string;
       addedBy?: string;
       /** Nếu true, chèn ngay vị trí ưu tiên phát tiếp theo */
       priority?: boolean;

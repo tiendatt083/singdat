@@ -5,13 +5,7 @@ interface MobileBottomBarProps {
   queueLength: number;
   isQueueSheetOpen: boolean;
   onControl: (
-    action:
-      | 'vol_down'
-      | 'toggle_play'
-      | 'vol_up'
-      | 'replay'
-      | 'next'
-      | 'toggle_fullscreen',
+    action: 'toggle_play' | 'replay' | 'next' | 'toggle_fullscreen',
   ) => void;
   onToggleQueueSheet: () => void;
 }

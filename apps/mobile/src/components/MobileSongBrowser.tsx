@@ -17,6 +17,7 @@ const MOBILE_CATEGORY_TABS: readonly { id: Category; label: string }[] = [
 const BATCH_LIMIT = 24;
 const MAX_DISPLAY_SONGS = 150;
 const SEARCH_DEBOUNCE_MS = 220;
+const YOUTUBE_ENRICH_DEBOUNCE_MS = 850;
 
 function mergeUniqueSongs(prev: Song[], next: Song[]): Song[] {
   const seen = new Set(prev.map((s) => s.videoId));
@@ -58,13 +59,18 @@ export function MobileSongBrowser({
   const [isFetchingYoutube, setIsFetchingYoutube] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [justAddedKey, setJustAddedKey] = useState<string | null>(null);
+  const [submitNonce, setSubmitNonce] = useState(0);
 
   const feedbackTimerRef = useRef<number | null>(null);
   const loadMoreSentinelRef = useRef<HTMLDivElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const useYoutubePagingRef = useRef(false);
 
-  const dismissKeyboard = () => {
+  const dismissKeyboard = (triggerImmediateYoutube: boolean = false) => {
     searchInputRef.current?.blur();
+    if (triggerImmediateYoutube && searchQuery.trim().length >= 2) {
+      setSubmitNonce((n) => n + 1);
+    }
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
@@ -77,16 +83,20 @@ export function MobileSongBrowser({
     }
   }, [activeCategory, searchQuery]);
 
-  // Nạp batch đầu tiên khi đổi tab hoặc từ khóa
+  // Nạp batch đầu tiên (DB nội bộ tức thì 220ms - 0 quota; tự tìm thêm YouTube sau 850ms ngừng gõ hoặc ngay khi nhấn Enter)
   useEffect(() => {
     const controller = new AbortController();
     const trimmed = searchQuery.trim();
     const delay = trimmed.length > 0 ? SEARCH_DEBOUNCE_MS : 0;
+    let ytTimer: number | null = null;
 
     const timer = window.setTimeout(async () => {
       setIsLoading(true);
+      setIsFetchingYoutube(false);
       setErrorMsg(null);
       setPage(1);
+      useYoutubePagingRef.current = false;
+
       try {
         if (!trimmed) {
           const data = await fetchRecommendedSongs(
@@ -110,32 +120,40 @@ export function MobileSongBrowser({
           const initial = data.items.slice(0, MAX_DISPLAY_SONGS);
           setSongs(initial);
           setHasMore(1 < data.totalPages && initial.length < MAX_DISPLAY_SONGS);
+          setIsLoading(false);
 
-          // Nếu kho nội bộ ít hơn 12 bài -> tự động tìm thêm từ YouTube (cache 14 ngày) để luôn có nhiều lựa chọn tương tự
+          // Nếu kho nội bộ ít hơn 12 bài -> đợi người dùng ngừng gõ đủ 850ms (hoặc bấm Enter) mới gọi YouTube để tiết kiệm quota
           if (data.total < 12 && trimmed.length >= 2) {
-            setIsFetchingYoutube(true);
-            try {
-              const ytData = await fetchYoutubeMoreSongs(
-                trimmed,
-                activeCategory,
-                1,
-                BATCH_LIMIT,
-                controller.signal,
-              );
-              const merged = (ytData.items.length > 0 ? ytData.items : initial).slice(
-                0,
-                MAX_DISPLAY_SONGS,
-              );
-              setSongs(merged);
-              setHasMore(1 < ytData.totalPages && merged.length < MAX_DISPLAY_SONGS);
-              setCanFetchMore(false);
-            } catch {
-              setCanFetchMore(true);
-            } finally {
-              if (!controller.signal.aborted) {
-                setIsFetchingYoutube(false);
+            const ytDelay = submitNonce > 0 ? 0 : YOUTUBE_ENRICH_DEBOUNCE_MS - SEARCH_DEBOUNCE_MS;
+            ytTimer = window.setTimeout(async () => {
+              if (controller.signal.aborted) return;
+              setIsFetchingYoutube(true);
+              try {
+                const ytData = await fetchYoutubeMoreSongs(
+                  trimmed,
+                  activeCategory,
+                  1,
+                  BATCH_LIMIT,
+                  controller.signal,
+                );
+                const merged = (ytData.items.length > 0 ? ytData.items : initial).slice(
+                  0,
+                  MAX_DISPLAY_SONGS,
+                );
+                useYoutubePagingRef.current = ytData.items.length > 0;
+                setSongs(merged);
+                setHasMore(1 < ytData.totalPages && merged.length < MAX_DISPLAY_SONGS);
+                setCanFetchMore(false);
+              } catch {
+                if (!controller.signal.aborted) {
+                  setCanFetchMore(true);
+                }
+              } finally {
+                if (!controller.signal.aborted) {
+                  setIsFetchingYoutube(false);
+                }
               }
-            }
+            }, Math.max(0, ytDelay));
           } else {
             setCanFetchMore(false);
           }
@@ -153,9 +171,10 @@ export function MobileSongBrowser({
 
     return () => {
       window.clearTimeout(timer);
+      if (ytTimer !== null) window.clearTimeout(ytTimer);
       controller.abort();
     };
-  }, [activeCategory, searchQuery]);
+  }, [activeCategory, searchQuery, submitNonce]);
 
   // Tự nạp thêm bài khi người dùng cuộn xuống gần cuối (tối đa 150 bài)
   const loadNextBatch = useCallback(async () => {
@@ -167,7 +186,9 @@ export function MobileSongBrowser({
 
     try {
       const data = trimmed
-        ? await fetchSearchSongs(trimmed, activeCategory, nextPage, BATCH_LIMIT)
+        ? useYoutubePagingRef.current
+          ? await fetchYoutubeMoreSongs(trimmed, activeCategory, nextPage, BATCH_LIMIT)
+          : await fetchSearchSongs(trimmed, activeCategory, nextPage, BATCH_LIMIT)
         : await fetchRecommendedSongs(activeCategory, nextPage, BATCH_LIMIT);
 
       let nextCount = 0;
@@ -266,7 +287,7 @@ export function MobileSongBrowser({
           action=""
           onSubmit={(e) => {
             e.preventDefault();
-            dismissKeyboard();
+            dismissKeyboard(true);
           }}
           className="relative flex items-center"
         >
@@ -291,11 +312,14 @@ export function MobileSongBrowser({
             enterKeyHint="search"
             data-testid="mobile-search-input"
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => {
+              setSubmitNonce(0);
+              setSearchQuery(e.target.value);
+            }}
             onKeyDown={(e) => {
               if (e.key === 'Enter') {
                 e.preventDefault();
-                dismissKeyboard();
+                dismissKeyboard(true);
               }
             }}
             placeholder="Tìm tên bài hát, ca sĩ..."
@@ -378,10 +402,14 @@ export function MobileSongBrowser({
         ) : songs.length === 0 ? (
           <div className="sd-surface rounded-2xl p-6 text-center flex flex-col gap-2">
             <p className="text-mobile-title text-ink-primary font-semibold">
-              Chưa tìm thấy &ldquo;{trimmedQuery}&rdquo; trong kho nội bộ
+              {trimmedQuery
+                ? `Không tìm thấy bài hát cho "${trimmedQuery}"`
+                : 'Chưa có bài hát trong mục này'}
             </p>
             <p className="text-mobile-body text-ink-secondary">
-              Bấm nút &ldquo;Tìm thêm trên YouTube&rdquo; bên dưới để tìm bài hát ngay.
+              {canFetchMore
+                ? 'Bấm nút "Tìm thêm trên YouTube" bên dưới để thử tìm lại.'
+                : 'Hãy thử từ khóa ngắn gọn hơn hoặc chuyển sang tab All.'}
             </p>
           </div>
         ) : (

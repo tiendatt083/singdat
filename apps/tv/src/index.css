@@ -4,6 +4,14 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Khung tỉ lệ 16:9 chuẩn tương thích 100% Smart TV Samsung Tizen 4.0 / 5.5 (Chromium 69 không có aspect-ratio) */
+.sd-aspect-16-9 {
+  position: relative;
+  width: 100%;
+  height: 0;
+  padding-top: 56.25%;
+}
+
 /* Ẩn hoàn toàn thanh cuộn trình duyệt trên TV nhưng vẫn cuộn dọc mượt mà */
 .sd-tv-scroll {
   -ms-overflow-style: none;

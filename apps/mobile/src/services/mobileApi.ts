@@ -27,12 +27,22 @@ export function getServerBaseUrl(): string {
 }
 
 export async function pingServerHealth(): Promise<void> {
+  let controller: AbortController | null = null;
+  let timerId: number | null = null;
   try {
+    if (typeof AbortController !== 'undefined') {
+      controller = new AbortController();
+      timerId = window.setTimeout(() => controller?.abort(), 6000);
+    }
     await fetch(`${getServerBaseUrl()}/api/health`, {
-      signal: AbortSignal.timeout(6000),
+      ...(controller ? { signal: controller.signal } : {}),
     });
   } catch {
     // Không chặn luồng khi server đang khởi động
+  } finally {
+    if (timerId !== null) {
+      window.clearTimeout(timerId);
+    }
   }
 }
 

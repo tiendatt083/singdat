@@ -21,7 +21,7 @@ export function BottomControlBar() {
   const showPauseAction = Boolean(currentSong && isPlaying);
 
   const dockBtnClass =
-    'sd-focusable-row relative rounded-full h-[48px] xl:h-[52px] px-4 xl:px-5 flex items-center justify-center gap-2.5 text-[16px] xl:text-[18px] font-semibold text-white select-none bg-transparent hover:bg-white/20 focus-visible:bg-white/25 data-[focused=true]:bg-white/25 transition-colors';
+    'sd-focusable-row relative rounded-full h-[48px] xl:h-[52px] px-4 xl:px-5 flex items-center justify-center space-x-2.5 text-[16px] xl:text-[18px] font-semibold text-white select-none bg-transparent hover:bg-white/20 focus-visible:bg-white/25 data-[focused=true]:bg-white/25 transition-colors';
 
   return (
     <nav
@@ -38,14 +38,8 @@ export function BottomControlBar() {
           boxShadow:
             'inset 0 1.5px 1px rgba(255, 255, 255, 0.48), inset 0 -1.5px 2px rgba(61, 245, 223, 0.24), 0 14px 32px rgba(5, 20, 30, 0.48)',
         }}
-        className="pointer-events-auto relative inline-flex items-center gap-1.5 xl:gap-2 p-1.5 rounded-full border border-white/35"
+        className="pointer-events-auto relative inline-flex items-center space-x-1.5 xl:space-x-2 p-1.5 rounded-full border border-white/35"
       >
-        {/* Lớp ánh bóng thủy tinh lỏng phản chiếu nửa trên */}
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-4 top-0 h-1/2 rounded-full bg-gradient-to-b from-white/20 to-transparent"
-        />
-
         {/* Nhóm 1: Điều khiển phát bài (Dừng/Tiếp tục, Phát lại, Qua bài) */}
         {/* 1. Dừng / Tiếp tục */}
         <button
@@ -216,6 +210,12 @@ export function BottomControlBar() {
             />
           )}
         </button>
+
+        {/* Lớp ánh bóng thủy tinh lỏng phản chiếu nửa trên (đặt cuối + ml-0 để không bị space-x đẩy nút đầu) */}
+        <span
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-4 top-0 h-1/2 rounded-full bg-gradient-to-b from-white/20 to-transparent !ml-0"
+        />
       </div>
     </nav>
   );

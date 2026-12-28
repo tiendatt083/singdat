@@ -57,7 +57,7 @@ export function QrModal() {
       onClick={() => setQrModalOpen(false)}
     >
       <div
-        className="sd-panel-enter rounded-3xl bg-surface-elevated border-2 border-accent-primary/60 shadow-focus-cyan max-w-[700px] w-full p-6 xl:p-7 flex flex-col md:flex-row items-center gap-6"
+        className="sd-panel-enter rounded-3xl bg-surface-elevated border-2 border-accent-primary/60 shadow-focus-cyan max-w-[700px] w-full p-6 xl:p-7 flex flex-row items-center space-x-6"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Cột trái: Mã QR to rõ trên nền trắng tương phản cao */}
@@ -76,8 +76,8 @@ export function QrModal() {
         </div>
 
         {/* Cột phải: Mã phòng + Link + nút Đóng */}
-        <div className="flex-1 min-w-0 flex flex-col gap-4 text-left w-full">
-          <div className="sd-surface rounded-2xl px-5 py-4 flex flex-col gap-1.5">
+        <div className="flex-1 min-w-0 flex flex-col space-y-4 text-left w-full">
+          <div className="sd-surface rounded-2xl px-5 py-4 flex flex-col space-y-1.5">
             <span className="text-tv-caption text-ink-secondary">Mã phòng</span>
             <span
               data-testid="qr-modal-room-code"

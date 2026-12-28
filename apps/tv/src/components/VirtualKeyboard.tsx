@@ -56,12 +56,12 @@ export function VirtualKeyboard() {
     <div
       data-tv-zone="keyboard"
       data-testid="virtual-keyboard"
-      className="sd-panel-enter sd-surface rounded-2xl p-2.5 xl:p-3.5 flex flex-col gap-2 h-full min-h-0"
+      className="sd-panel-enter sd-surface rounded-2xl p-2.5 xl:p-3.5 flex flex-col space-y-2 h-full min-h-0"
     >
       {/* Ô hiển thị từ khóa đang gõ */}
       <div
         data-testid="search-display"
-        className="w-full h-9 xl:h-11 rounded-xl bg-[#122B38]/80 border border-surface px-3.5 flex items-center gap-2.5 shrink-0"
+        className="w-full h-9 xl:h-11 rounded-xl bg-[#122B38]/80 border border-surface px-3.5 flex items-center space-x-2.5 shrink-0"
       >
         <svg
           className="w-4 h-4 xl:w-5 xl:h-5 text-accent-primary shrink-0"
@@ -89,7 +89,7 @@ export function VirtualKeyboard() {
       </div>
 
       {/* 5 hàng phím: Hàng số 1-0, Q-P, A-L, Z-M, và hàng đáy (Xóa hết | Space | Xóa) */}
-      <div className="flex-1 min-h-0 flex flex-col justify-between gap-1.5">
+      <div className="flex-1 min-h-0 flex flex-col justify-between space-y-1.5">
         {/* Hàng số 1-0 */}
         <div className="grid grid-cols-10 gap-1.5 flex-1">
           {NUMBER_ROW.map((numChar, colIdx) => (
@@ -148,7 +148,7 @@ export function VirtualKeyboard() {
         </div>
 
         {/* Hàng Z-M + nút Xóa (⌫) nằm ngay cạnh chữ M */}
-        <div className="flex items-stretch gap-1.5 pl-10 xl:pl-16 pr-1 flex-1">
+        <div className="flex items-stretch space-x-1.5 pl-10 xl:pl-16 pr-1 flex-1">
           <div className="grid grid-cols-7 gap-1.5 flex-1">
             {ROW_3.map((keyChar, colIdx) => (
               <button
@@ -196,7 +196,7 @@ export function VirtualKeyboard() {
         </div>
 
         {/* Hàng đáy: Xóa hết (gọn) | Phím Cách (sd-focusable-row không phóng dính mép) | Icon Tìm kiếm (gọn) */}
-        <div className="flex items-stretch gap-2 flex-1">
+        <div className="flex items-stretch space-x-2 flex-1">
           <button
             type="button"
             data-tv-focusable="true"

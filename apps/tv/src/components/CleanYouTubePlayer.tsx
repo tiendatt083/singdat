@@ -214,6 +214,7 @@ export function CleanYouTubePlayer({ className = '' }: CleanYouTubePlayerProps) 
       let cachedTime = 0;
       let cachedDuration = 0;
       let cachedMuted = false;
+      let cachedState = -1;
 
       const postCommand = (payload: Record<string, unknown>) => {
         try {
@@ -283,7 +284,7 @@ export function CleanYouTubePlayer({ className = '' }: CleanYouTubePlayerProps) 
         isMuted: () => cachedMuted,
         getCurrentTime: () => cachedTime,
         getDuration: () => cachedDuration,
-        getPlayerState: () => ytState,
+        getPlayerState: () => cachedState,
         getAvailableQualityLevels: () => ['hd1080', 'hd720'],
         setPlaybackQuality: () => postCommand({ type: 'yt:quality' }),
         setPlaybackQualityRange: () => postCommand({ type: 'yt:quality' }),
@@ -311,6 +312,7 @@ export function CleanYouTubePlayer({ className = '' }: CleanYouTubePlayerProps) 
         if (msg.type === 'yt:ready') {
           handlePlayerReady(adapter);
         } else if (msg.type === 'yt:state' && typeof msg.data === 'number') {
+          cachedState = msg.data;
           handlePlayerStateChange(adapter, msg.data);
         } else if (msg.type === 'yt:error' && typeof msg.data === 'number') {
           handlePlayerError(msg.data);
@@ -482,13 +484,17 @@ export function CleanYouTubePlayer({ className = '' }: CleanYouTubePlayerProps) 
     }
   }, [isPlaying, currentSong]);
 
-  // 4. Đồng bộ Hát lại (Replay)
+  // 4. Đồng bộ Hát lại (Replay) — giữ lớp che 950ms nếu đang từ trạng thái tạm dừng để ẩn sạch icon bezel YouTube
   useEffect(() => {
     if (replayNonce === 0) return;
     const player = playerRef.current;
     if (!player || !isPlayerReadyRef.current || !currentSong) return;
 
     outroTriggeredQueueIdRef.current = null;
+    if (ytState === 2) {
+      clearBezelHideTimer();
+      setHasStartedCurrent(false);
+    }
     try {
       player.seekTo(0, true);
       player.playVideo();
@@ -698,7 +704,7 @@ export function CleanYouTubePlayer({ className = '' }: CleanYouTubePlayerProps) 
 
   return (
     <div
-      className={`relative w-full aspect-video ${className}`}
+      className={`sd-aspect-16-9 ${className}`}
       data-testid="clean-youtube-slot"
     >
       {/* Persistent stage container: KHÔNG unmount khi chuyển Mini <-> Fullscreen */}
@@ -743,7 +749,7 @@ export function CleanYouTubePlayer({ className = '' }: CleanYouTubePlayerProps) 
 
         {/* Lớp che mượt khoảnh khắc chuyển bài để không lộ nút spinner/play giữa màn hình của YouTube */}
         <div
-          className={`absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 px-6 text-center bg-[#122B38] transition-opacity duration-200 pointer-events-none ${
+          className={`absolute inset-0 z-20 flex flex-col items-center justify-center space-y-3 px-6 text-center bg-[#122B38] transition-opacity duration-200 pointer-events-none ${
             showLoadingCover ? 'opacity-100' : 'opacity-0'
           }`}
         >
@@ -778,7 +784,7 @@ export function CleanYouTubePlayer({ className = '' }: CleanYouTubePlayerProps) 
         {/* Lớp phủ chờ (Idle State) khi chưa có bài nào đang phát */}
         <div
           data-testid="idle-overlay"
-          className={`absolute inset-0 z-20 flex flex-col items-center justify-center gap-3 px-8 text-center bg-singdat-base transition-opacity duration-panel ease-panel ${
+          className={`absolute inset-0 z-20 flex flex-col items-center justify-center space-y-3 px-8 text-center bg-singdat-base transition-opacity duration-panel ease-panel ${
             showIdleOverlay
               ? 'opacity-100 pointer-events-auto'
               : 'opacity-0 pointer-events-none'

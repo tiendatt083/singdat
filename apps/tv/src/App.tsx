@@ -39,7 +39,7 @@ export function App() {
 
   return (
     <TvViewportScaler>
-      <div className="w-full h-full overflow-hidden select-none flex flex-col p-5 gap-3.5">
+      <div className="w-full h-full overflow-hidden select-none flex flex-col p-5 space-y-3.5">
         {/* Toast thông báo thêm bài: trượt mượt 200ms, tự ẩn sau 2200ms */}
         {toastMessage && (
           <div
@@ -63,14 +63,14 @@ export function App() {
         <TopBar />
 
         {/* 2 & 3. Khu vực chính: Cột trái tự mở rộng hết chiều ngang + Cột phải giữ tỉ lệ tối ưu */}
-        <main className="flex-1 min-h-0 flex gap-5">
+        <main className="flex-1 min-h-0 flex space-x-5">
           {/* Cột trái (không dùng overflow-hidden ở ngoài để viền focus của 5 tab không bị cắt góc) */}
           <div className="flex-1 min-w-0 h-full">
             <SongBrowserPanel />
           </div>
 
           {/* Cột phải (40%, tối đa 780px; chừa khoảng pb-20 phía dưới để thanh Dock nổi không che bàn phím/hàng chờ) */}
-          <aside className="w-[40%] max-w-[780px] shrink-0 min-w-0 h-full pb-20 flex flex-col gap-3.5">
+          <aside className="w-[40%] max-w-[780px] shrink-0 min-w-0 h-full pb-20 flex flex-col space-y-3.5">
             {/* Nửa trên: Trình phát YouTube sạch ngang bằng 100% khung Bàn phím / Hàng chờ */}
             <div className="shrink-0 w-full">
               <CleanYouTubePlayer className="w-full" />

@@ -390,37 +390,13 @@ function findNextDeterministic(
       return getTopBarQr();
     }
     if (direction === 'down') {
-      const resultsBarFirst = itemAt(getZoneFocusables('results-bar'), 0);
-      // Nút Xóa nằm bên phải -> chỉ đi vào khi bấm Xuống từ tab cuối (DJ), còn các tab trái đi thẳng xuống lưới bài
-      if (resultsBarFirst && idx === tabs.length - 1) return resultsBarFirst;
       const preferredCol = idx <= 1 ? 0 : idx === 2 ? 1 : 2;
-      return getLeftPanelEntry('top', preferredCol) ?? resultsBarFirst ?? getDockButton('ctrl-toggle-play');
+      return getLeftPanelEntry('top', preferredCol) ?? getDockButton('ctrl-toggle-play');
     }
     return null;
   }
 
-  // 3. THANH KẾT QUẢ TÌM KIẾM (← Gợi ý khác | Xóa)
-  if (zone === 'results-bar') {
-    const items = getZoneFocusables('results-bar');
-    const idx = items.indexOf(current);
-    if (direction === 'left') {
-      return itemAt(items, idx - 1);
-    }
-    if (direction === 'right') {
-      return idx >= 0 && idx < items.length - 1
-        ? itemAt(items, idx + 1)
-        : getRightPanelEntry('left');
-    }
-    if (direction === 'up') {
-      return getActiveTabOrFallback();
-    }
-    if (direction === 'down') {
-      return getLeftPanelEntry('top', 0) ?? getDockButton('ctrl-toggle-play');
-    }
-    return null;
-  }
-
-  // 4. DANH SÁCH DÒNG GỢI Ý TÌM KIẾM
+  // 3. DANH SÁCH DÒNG GỢI Ý TÌM KIẾM
   if (zone === 'suggestions') {
     const items = getZoneFocusables('suggestions');
     const idx = items.indexOf(current);
@@ -461,8 +437,6 @@ function findNextDeterministic(
       if (idx >= 3) {
         return itemAt(cards, idx - 3);
       }
-      const resultsBarFirst = itemAt(getZoneFocusables('results-bar'), 0);
-      if (resultsBarFirst && col === 2) return resultsBarFirst;
       const tabIdx = col === 0 ? 0 : col === 1 ? 2 : 4;
       return getActiveTabOrFallback(tabIdx);
     }
@@ -692,7 +666,6 @@ export function useSpatialNavigation(): void {
         preferred =
           itemAt(getZoneFocusables('grid'), 0) ??
           (isElementVisibleAndEnabled(kbdSearchBtn) ? kbdSearchBtn : null) ??
-          itemAt(getZoneFocusables('results-bar'), 0) ??
           getActiveTabOrFallback() ??
           itemAt(candidates, 0);
       } else {
@@ -861,11 +834,15 @@ export function useSpatialNavigation(): void {
         return;
       }
 
-      // Khi đang Fullscreen, nhấn Enter/Space để tạm dừng/tiếp tục
+      // Khi đang Fullscreen, nhấn Enter/Space để bỏ qua bảng chấm điểm (nếu đang hiện) hoặc tạm dừng/tiếp tục
       if (store.isFullscreen && !store.isQrModalOpen) {
         if (isEnterKey || key === ' ') {
           consumeEvent();
-          store.togglePlay();
+          if (store.scoreOverlay) {
+            store.dismissScoreAndAdvance();
+          } else {
+            store.togglePlay();
+          }
         } else if (direction) {
           consumeEvent();
         }

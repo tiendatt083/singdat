@@ -44,12 +44,12 @@ export function SingDatLogo({
 
   const gapClass =
     size === 'lg'
-      ? 'flex-col gap-3'
+      ? 'flex-col space-y-3'
       : size === 'hud-fullscreen'
-        ? 'gap-3'
+        ? 'space-x-3'
         : size === 'hud'
-          ? 'gap-2'
-          : 'gap-2.5';
+          ? 'space-x-2'
+          : 'space-x-2.5';
 
   return (
     <div

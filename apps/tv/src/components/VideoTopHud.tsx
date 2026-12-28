@@ -78,7 +78,7 @@ export function VideoTopHud({ isFullscreen }: VideoTopHudProps) {
     <div
       data-testid="video-top-hud"
       className={`absolute top-0 inset-x-0 z-20 pointer-events-none select-none bg-gradient-to-b from-[#122B38]/65 via-[#122B38]/25 to-transparent flex items-start justify-between ${
-        isFullscreen ? 'px-7 pt-5 pb-12 gap-6' : 'px-3.5 pt-2.5 pb-7 gap-3'
+        isFullscreen ? 'px-7 pt-5 pb-12 space-x-6' : 'px-3.5 pt-2.5 pb-7 space-x-3'
       }`}
     >
       {/* 1. Trái: Logo SingDat (to rõ, trong suốt không viền/khung) */}

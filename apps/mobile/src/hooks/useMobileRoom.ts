@@ -396,15 +396,7 @@ export function useMobileRoom() {
   );
 
   const sendControl = useCallback(
-    (
-      action:
-        | 'vol_down'
-        | 'toggle_play'
-        | 'vol_up'
-        | 'replay'
-        | 'next'
-        | 'toggle_fullscreen',
-    ) => {
+    (action: 'toggle_play' | 'replay' | 'next' | 'toggle_fullscreen') => {
       const code = activeRoomRef.current;
       const socket = socketRef.current;
       if (!code || !socket?.connected) {

@@ -178,10 +178,13 @@ export function registerSocketHandlers(
         const { room, reason, actorName, toast, item } = result.data;
         const sender = room.socketClients.get(socket.id);
 
-        // Chuyển tiếp lệnh từ Điện thoại sang TV
+        // Chuyển tiếp lệnh từ Điện thoại sang TV (kèm đúng queueId của Server để 3 bên khớp 100%)
         if (room.tvSocketId && room.tvSocketId !== socket.id) {
           io.to(room.tvSocketId).emit(SOCKET_EVENTS.CMD_QUEUE, {
             ...payload,
+            ...(payload.action === 'add' && item?.queueId
+              ? { queueId: item.queueId }
+              : {}),
             fromClientId: sender?.clientId ?? socket.id,
             fromClientName: sender?.name ?? 'Điện thoại',
           });

@@ -413,7 +413,7 @@ export function SongBrowserPanel() {
   return (
     <section
       aria-label="Kho bài hát và tìm kiếm"
-      className="flex flex-col gap-3 xl:gap-4 h-full min-h-0"
+      className="flex flex-col space-y-3 xl:space-y-4 h-full min-h-0"
     >
       {/* 5 tab thể loại đúng thứ tự — căn thẳng hàng tuyệt đối mép trái với lưới bài hát & danh sách gợi ý */}
       <div
@@ -421,7 +421,7 @@ export function SongBrowserPanel() {
         data-testid="category-tabs"
         role="tablist"
         aria-label="Thể loại nhạc"
-        className="shrink-0 flex items-center gap-3 px-0"
+        className="shrink-0 flex items-center space-x-3 px-0"
       >
         {TV_CATEGORY_TABS.map((tab, idx) => {
           const isActive = tab.id === activeCategory;
@@ -454,7 +454,7 @@ export function SongBrowserPanel() {
           data-tv-zone="suggestions"
           data-tv-scroll-container="true"
           data-testid="search-suggestions-list"
-          className="flex-1 min-h-0 overflow-y-auto sd-tv-scroll -mx-2.5 px-2.5 py-2 flex flex-col gap-2"
+          className="flex-1 min-h-0 overflow-y-auto sd-tv-scroll -mx-2.5 px-2.5 py-2 flex flex-col space-y-2"
         >
           <div className="flex items-center justify-between px-1 pb-1">
             <span className="text-tv-caption uppercase tracking-wider text-ink-secondary font-semibold">
@@ -475,9 +475,9 @@ export function SongBrowserPanel() {
               data-tv-id={`suggestion-${idx}`}
               data-testid={`suggestion-${idx}`}
               onClick={() => submitSearch(item.text)}
-              className="sd-focusable-row sd-surface rounded-xl px-4 py-3.5 xl:py-4 flex items-center justify-between gap-3 text-left shrink-0"
+              className="sd-focusable-row sd-surface rounded-xl px-4 py-3.5 xl:py-4 flex items-center justify-between space-x-3 text-left shrink-0"
             >
-              <div className="flex items-center gap-3.5 min-w-0 flex-1">
+              <div className="flex items-center space-x-3.5 min-w-0 flex-1">
                 <svg
                   className="w-5 h-5 text-accent-primary shrink-0"
                   viewBox="0 0 24 24"
@@ -496,7 +496,7 @@ export function SongBrowserPanel() {
                 </span>
               </div>
 
-              <span className="text-tv-caption text-ink-secondary shrink-0 flex items-center gap-1.5">
+              <span className="text-tv-caption text-ink-secondary shrink-0 flex items-center space-x-1.5">
                 {item.source === 'local' && (
                   <span className="px-2 py-0.5 rounded-md bg-accent-live/15 text-accent-live text-[13px] font-semibold">
                     Có sẵn
@@ -520,7 +520,7 @@ export function SongBrowserPanel() {
         </div>
       ) : (
         /* CHẾ ĐỘ LƯỚI VIDEO 3 CỘT TRƯỢT DỌC (Đề xuất hoặc Kết quả sau khi chọn gợi ý) */
-        <div className="flex-1 min-h-0 flex flex-col gap-2.5">
+        <div className="flex-1 min-h-0 flex flex-col space-y-2.5">
           <div
             ref={scrollContainerRef}
             onScroll={handleScroll}
@@ -534,16 +534,16 @@ export function SongBrowserPanel() {
                 {Array.from({ length: 9 }).map((_, idx) => (
                   <div
                     key={`skeleton-${idx}`}
-                    className="sd-surface rounded-2xl p-2.5 flex flex-col gap-2.5 animate-pulse"
+                    className="sd-surface rounded-2xl p-2.5 flex flex-col space-y-2.5 animate-pulse"
                   >
-                    <div className="w-full aspect-video rounded-xl bg-white/10" />
+                    <div className="sd-aspect-16-9 rounded-xl bg-white/10" />
                     <div className="h-4 w-5/6 rounded bg-white/10" />
                     <div className="h-3.5 w-3/5 rounded bg-white/10" />
                   </div>
                 ))}
               </div>
             ) : songs.length === 0 ? (
-              <div className="h-full min-h-[260px] sd-surface rounded-2xl flex flex-col items-center justify-center gap-3 px-6 text-center">
+              <div className="h-full min-h-[260px] sd-surface rounded-2xl flex flex-col items-center justify-center space-y-3 px-6 text-center">
                 <p className="text-tv-title text-ink-primary">
                   {committedSearchQuery
                     ? `Không tìm thấy bài hát cho "${committedSearchQuery}"`
@@ -571,16 +571,16 @@ export function SongBrowserPanel() {
                         }
                       }}
                       onClick={() => handleSelectSong(song)}
-                      className="sd-focusable-card sd-surface rounded-2xl p-2.5 flex flex-col gap-2 text-left group"
+                      className="sd-focusable-card sd-surface rounded-2xl p-2.5 flex flex-col space-y-2 text-left group"
                     >
-                      {/* Thumbnail 16:9 sắc nét */}
-                      <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-[#122B38] shrink-0">
+                      {/* Thumbnail 16:9 sắc nét (dùng sd-aspect-16-9 tương thích Tizen 5.5 Chromium 69) */}
+                      <div className="sd-aspect-16-9 rounded-xl overflow-hidden bg-[#122B38] shrink-0">
                         <img
                           src={song.thumbnail}
                           alt={song.title}
                           loading="lazy"
                           decoding="async"
-                          className="w-full h-full object-cover"
+                          className="absolute inset-0 w-full h-full object-cover"
                         />
                         {/* Nhãn thể loại nhỏ */}
                         <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[#122B38]/85 border border-surface text-[12px] xl:text-[13px] font-semibold text-accent-primary">
@@ -611,9 +611,9 @@ export function SongBrowserPanel() {
                   Array.from({ length: 3 }).map((_, idx) => (
                     <div
                       key={`more-skeleton-${idx}`}
-                      className="sd-surface rounded-2xl p-2.5 flex flex-col gap-2.5 animate-pulse"
+                      className="sd-surface rounded-2xl p-2.5 flex flex-col space-y-2.5 animate-pulse"
                     >
-                      <div className="w-full aspect-video rounded-xl bg-white/10" />
+                      <div className="sd-aspect-16-9 rounded-xl bg-white/10" />
                       <div className="h-4 w-5/6 rounded bg-white/10" />
                       <div className="h-3.5 w-3/5 rounded bg-white/10" />
                     </div>
@@ -632,7 +632,7 @@ export function SongBrowserPanel() {
               data-testid="btn-search-youtube"
               disabled={isFetchingYoutube}
               onClick={() => void handleFetchMoreYoutube()}
-              className="sd-focusable shrink-0 rounded-xl px-5 py-2.5 bg-accent-primary/15 border border-accent-primary text-accent-primary text-tv-body font-semibold flex items-center justify-center gap-2.5"
+              className="sd-focusable shrink-0 rounded-xl px-5 py-2.5 bg-accent-primary/15 border border-accent-primary text-accent-primary text-tv-body font-semibold flex items-center justify-center space-x-2.5"
             >
               <span className="truncate">
                 {isFetchingYoutube

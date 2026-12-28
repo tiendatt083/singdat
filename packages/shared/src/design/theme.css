@@ -291,10 +291,13 @@ body {
 .sd-marquee-track {
   display: inline-flex;
   align-items: center;
-  gap: 3rem;
   white-space: nowrap;
   will-change: transform;
   animation: sd-marquee 16s linear infinite;
+}
+
+.sd-marquee-track > * + * {
+  margin-left: 3rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
