@@ -103,7 +103,7 @@ function scrollElementIntoContainer(target: HTMLElement): void {
   }
 }
 
-function setActiveFocusElement(target: HTMLElement | null): void {
+export function setActiveFocusElement(target: HTMLElement | null): void {
   const previous = document.querySelectorAll<HTMLElement>(
     '[data-tv-focusable="true"][data-focused="true"]',
   );

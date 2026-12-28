@@ -239,7 +239,10 @@ export function VirtualKeyboard() {
             title="Tìm kiếm ngay"
             disabled={!canSearch}
             onClick={() => {
-              if (canSearch) submitSearch(searchQuery);
+              if (canSearch) {
+                submitSearch(searchQuery);
+                window.dispatchEvent(new CustomEvent('singdat:focus-first-result'));
+              }
             }}
             className="w-14 xl:w-16 shrink-0 sd-focusable rounded-lg xl:rounded-xl bg-accent-primary/20 border border-accent-primary text-accent-primary flex items-center justify-center select-none disabled:opacity-35 disabled:pointer-events-none"
           >

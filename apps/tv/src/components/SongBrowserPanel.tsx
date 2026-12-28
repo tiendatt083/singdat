@@ -5,6 +5,7 @@ import {
   type SearchSuggestionItem,
   type Song,
 } from '@singdat/shared';
+import { setActiveFocusElement } from '../hooks/useSpatialNavigation';
 import {
   fetchRecommendedSongs,
   fetchSearchSongs,
@@ -82,6 +83,7 @@ export function SongBrowserPanel() {
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const addedFeedbackTimerRef = useRef<number | null>(null);
+  const pendingFocusFirstResultRef = useRef(false);
 
   const trimmedQuery = searchQuery.trim();
   const isShowingSuggestions =
@@ -271,6 +273,55 @@ export function SongBrowserPanel() {
       }
     };
   }, []);
+
+  // Đánh dấu tự động nhảy focus về thẻ video đầu tiên khi bấm Tìm kiếm hoặc chọn 1 dòng gợi ý
+  useEffect(() => {
+    if (committedSearchQuery) {
+      pendingFocusFirstResultRef.current = true;
+    } else {
+      pendingFocusFirstResultRef.current = false;
+    }
+  }, [committedSearchQuery]);
+
+  // Nếu người dùng bấm nút Tìm kiếm khi kết quả đã hiển thị sẵn -> nhảy focus ngay lập tức
+  useEffect(() => {
+    const handleFocusFirstRequest = () => {
+      pendingFocusFirstResultRef.current = true;
+      window.requestAnimationFrame(() => {
+        const firstCard = document.querySelector<HTMLElement>('[data-tv-id="song-card-0"]');
+        if (firstCard && !isLoading && !isShowingSuggestions) {
+          pendingFocusFirstResultRef.current = false;
+          setActiveFocusElement(firstCard);
+        }
+      });
+    };
+
+    window.addEventListener('singdat:focus-first-result', handleFocusFirstRequest);
+    return () =>
+      window.removeEventListener('singdat:focus-first-result', handleFocusFirstRequest);
+  }, [isLoading, isShowingSuggestions]);
+
+  // Ngay khi kết quả tìm kiếm tải xong & render thẻ đầu tiên -> tự động nhảy focus tới video #1
+  useEffect(() => {
+    if (
+      !pendingFocusFirstResultRef.current ||
+      isShowingSuggestions ||
+      isLoading ||
+      songs.length === 0
+    ) {
+      return;
+    }
+
+    pendingFocusFirstResultRef.current = false;
+    const raf = window.requestAnimationFrame(() => {
+      const firstCard = document.querySelector<HTMLElement>('[data-tv-id="song-card-0"]');
+      if (firstCard) {
+        setActiveFocusElement(firstCard);
+      }
+    });
+
+    return () => window.cancelAnimationFrame(raf);
+  }, [isLoading, isShowingSuggestions, songs]);
 
   const handleSelectSong = (song: Song) => {
     enqueueSong(song, { addedBy: 'Smart TV' });
