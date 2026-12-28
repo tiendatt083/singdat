@@ -60,6 +60,7 @@ export function CleanYouTubePlayer({ className = '' }: CleanYouTubePlayerProps) 
 
   const [ytState, setYtState] = useState<number>(-1);
   const [hasStartedCurrent, setHasStartedCurrent] = useState(false);
+  const [isResumingFromPause, setIsResumingFromPause] = useState(false);
   const [showFullscreenHint, setShowFullscreenHint] = useState(false);
   const bezelHideTimerRef = useRef<number | null>(null);
   const [stageSize, setStageSize] = useState<{ width: number; height: number }>({
@@ -163,6 +164,7 @@ export function CleanYouTubePlayer({ className = '' }: CleanYouTubePlayerProps) 
         bezelHideTimerRef.current = window.setTimeout(() => {
           bezelHideTimerRef.current = null;
           setHasStartedCurrent(true);
+          setIsResumingFromPause(false);
         }, 950);
         const store = useKaraokeStore.getState();
         if (!store.isPlaying && store.currentSong) {
@@ -432,6 +434,7 @@ export function CleanYouTubePlayer({ className = '' }: CleanYouTubePlayerProps) 
       outroTriggeredQueueIdRef.current = null;
       setYtState(-1);
       setHasStartedCurrent(false);
+      setIsResumingFromPause(false);
       try {
         player.stopVideo();
       } catch {
@@ -444,6 +447,7 @@ export function CleanYouTubePlayer({ className = '' }: CleanYouTubePlayerProps) 
       loadedQueueIdRef.current = currentSong.queueId;
       outroTriggeredQueueIdRef.current = null;
       setHasStartedCurrent(false);
+      setIsResumingFromPause(false);
       setYtState(3); // Buffering
       try {
         player.setVolume(useKaraokeStore.getState().volume);
@@ -473,10 +477,12 @@ export function CleanYouTubePlayer({ className = '' }: CleanYouTubePlayerProps) 
         if (ytState === 2) {
           clearBezelHideTimer();
           setHasStartedCurrent(false);
+          setIsResumingFromPause(true);
         }
         player.playVideo();
       } else {
         clearBezelHideTimer();
+        setIsResumingFromPause(false);
         player.pauseVideo();
       }
     } catch {
@@ -494,6 +500,7 @@ export function CleanYouTubePlayer({ className = '' }: CleanYouTubePlayerProps) 
     if (ytState === 2) {
       clearBezelHideTimer();
       setHasStartedCurrent(false);
+      setIsResumingFromPause(true);
     }
     try {
       player.seekTo(0, true);
@@ -747,19 +754,33 @@ export function CleanYouTubePlayer({ className = '' }: CleanYouTubePlayerProps) 
           aria-hidden="true"
         />
 
-        {/* Lớp che mượt khoảnh khắc chuyển bài để không lộ nút spinner/play giữa màn hình của YouTube */}
+        {/* Lớp che mượt khoảnh khắc chuyển bài / vừa nhấn phát tiếp (hiện gọn icon || khi vừa phát lại từ trạng thái dừng, không vòng tròn) */}
         <div
           className={`absolute inset-0 z-20 flex flex-col items-center justify-center space-y-3 px-6 text-center bg-[#122B38] transition-opacity duration-200 pointer-events-none ${
             showLoadingCover ? 'opacity-100' : 'opacity-0'
           }`}
         >
-          <span className="w-3 h-3 rounded-full bg-accent-primary animate-pulse" />
-          <p className="text-tv-body text-ink-secondary">
-            Đang mở bài hát...
-          </p>
+          {isResumingFromPause ? (
+            <svg
+              className={`${isFullscreen ? 'w-14 h-14' : 'w-10 h-10'} text-accent-primary drop-shadow-[0_2px_10px_rgba(61,245,223,0.4)]`}
+              viewBox="0 0 24 24"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <rect x="6" y="4" width="4.5" height="16" rx="1.5" />
+              <rect x="13.5" y="4" width="4.5" height="16" rx="1.5" />
+            </svg>
+          ) : (
+            <>
+              <span className="w-3 h-3 rounded-full bg-accent-primary animate-pulse" />
+              <p className="text-tv-body text-ink-secondary">
+                Đang mở bài hát...
+              </p>
+            </>
+          )}
         </div>
 
-        {/* Lớp phủ Tạm dừng (Custom Pause Overlay) — tối giản chỉ hiện icon Tạm dừng, che kín đề xuất YouTube */}
+        {/* Lớp phủ Tạm dừng (Custom Pause Overlay) — tối giản chỉ hiện icon tam giác ▶ nhỏ gọn, không vòng tròn ngoài */}
         <div
           data-testid="pause-overlay"
           className={`absolute inset-0 z-20 flex items-center justify-center bg-[#122B38]/92 transition-opacity duration-panel ease-panel ${
@@ -768,17 +789,14 @@ export function CleanYouTubePlayer({ className = '' }: CleanYouTubePlayerProps) 
               : 'opacity-0 pointer-events-none'
           }`}
         >
-          <div className="w-24 h-24 rounded-full bg-white/10 border-2 border-accent-primary shadow-focus-cyan flex items-center justify-center">
-            <svg
-              className="w-11 h-11 text-accent-primary"
-              viewBox="0 0 24 24"
-              fill="currentColor"
-              aria-hidden="true"
-            >
-              <rect x="6" y="4" width="4.5" height="16" rx="1.5" />
-              <rect x="13.5" y="4" width="4.5" height="16" rx="1.5" />
-            </svg>
-          </div>
+          <svg
+            className={`${isFullscreen ? 'w-14 h-14' : 'w-10 h-10'} text-accent-primary drop-shadow-[0_2px_10px_rgba(61,245,223,0.4)]`}
+            viewBox="0 0 24 24"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <path d="M7 5.2a1 1 0 0 1 1.52-.85l10.8 6.8a1 1 0 0 1 0 1.7l-10.8 6.8A1 1 0 0 1 7 18.8V5.2z" />
+          </svg>
         </div>
 
         {/* Lớp phủ chờ (Idle State) khi chưa có bài nào đang phát */}
