@@ -642,7 +642,7 @@ export function CleanYouTubePlayer({ className = '' }: CleanYouTubePlayerProps) 
             }`}
           >
             <span className="text-tv-caption text-ink-secondary">
-              Nhấn Back / Esc để thu nhỏ
+              Nhấn Trở về để thu nhỏ
             </span>
           </div>
         )}

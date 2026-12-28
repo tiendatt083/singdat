@@ -40,7 +40,7 @@ export function MobileHeader({
               <SingDatLogo size="sm" showIcon={false} />
               <span
                 data-testid="header-room-code"
-                className="px-2 py-0.5 rounded-md bg-surface border border-surface text-mobile-caption font-bold text-accent-primary tabular-nums"
+                className="text-mobile-caption font-bold text-accent-primary tabular-nums"
               >
                 {roomCode}
               </span>

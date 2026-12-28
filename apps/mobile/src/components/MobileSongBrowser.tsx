@@ -229,25 +229,15 @@ export function MobileSongBrowser({
         </svg>
 
         <input
-          type="search"
+          type="text"
+          inputMode="search"
           data-testid="mobile-search-input"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Tìm tên bài hát, ca sĩ..."
           aria-label="Tìm tên bài hát"
-          className="w-full h-12 rounded-2xl bg-surface border border-surface pl-11 pr-16 text-mobile-title text-ink-primary placeholder:text-ink-secondary/70 outline-none focus:border-accent-primary"
+          className="w-full h-12 rounded-2xl bg-surface border border-surface pl-11 pr-4 text-mobile-title text-ink-primary placeholder:text-ink-secondary/70 outline-none focus:border-accent-primary"
         />
-
-        {searchQuery.length > 0 && (
-          <button
-            type="button"
-            data-testid="btn-clear-search"
-            onClick={() => setSearchQuery('')}
-            className="absolute right-2.5 px-2.5 py-1 rounded-lg bg-surface-hover text-mobile-caption font-semibold text-accent-secondary"
-          >
-            Xóa
-          </button>
-        )}
       </div>
 
       {/* 5 tab thể loại cuộn ngang đúng thứ tự (KHÔNG có Thêm) */}
@@ -334,14 +324,14 @@ export function MobileSongBrowser({
                 <article
                   key={song.videoId}
                   data-testid={`mobile-song-${idx}`}
-                  className="sd-surface rounded-2xl p-3 flex flex-col justify-between gap-2.5"
+                  className="sd-surface rounded-2xl p-2.5 md:p-3 flex flex-col justify-between gap-2 md:gap-2.5"
                 >
-                  <div className="flex items-start gap-3 md:flex-col md:gap-2">
+                  <div className="flex items-center gap-3 md:flex-col md:items-stretch md:gap-2">
                     <img
                       src={song.thumbnail}
                       alt={song.title}
                       loading="lazy"
-                      className="w-28 md:w-full aspect-video rounded-xl object-cover bg-[#122B38] shrink-0"
+                      className="w-36 md:w-full aspect-video rounded-xl object-cover bg-[#122B38] shrink-0"
                     />
                     <div className="min-w-0 flex-1 w-full">
                       <h3 className="text-mobile-title font-semibold text-ink-primary line-clamp-2 md:min-h-[2.8em]">
@@ -359,7 +349,7 @@ export function MobileSongBrowser({
                         flashButton(`add:${song.videoId}`);
                         onSelectSong(song);
                       }}
-                      className={`sd-focusable h-10 rounded-xl border text-mobile-body font-bold flex items-center justify-center gap-1.5 ${
+                      className={`sd-focusable h-9 md:h-10 rounded-xl border text-mobile-body font-bold flex items-center justify-center gap-1.5 ${
                         addedNormal
                           ? 'bg-accent-live/25 border-accent-live text-accent-live'
                           : 'bg-accent-primary/15 border-accent-primary/55 text-accent-primary'
@@ -375,7 +365,7 @@ export function MobileSongBrowser({
                         flashButton(`prio:${song.videoId}`);
                         onPrioritizeSong(song);
                       }}
-                      className={`sd-focusable h-10 rounded-xl border text-mobile-body font-bold flex items-center justify-center gap-1.5 ${
+                      className={`sd-focusable h-9 md:h-10 rounded-xl border text-mobile-body font-bold flex items-center justify-center gap-1.5 ${
                         addedPrio
                           ? 'bg-accent-primary text-[#0D2534] border-accent-primary'
                           : 'bg-white/12 border-white/25 text-white hover:bg-white/20'

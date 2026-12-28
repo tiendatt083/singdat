@@ -223,7 +223,6 @@ export function useMobileRoom() {
           navigateToRoomPath(ack.data.roomCode);
         }
 
-        showToast(`Đã kết nối phòng ${ack.data.roomCode}`, 'success');
         return true;
       } catch (err) {
         const message =
@@ -237,7 +236,7 @@ export function useMobileRoom() {
         setIsJoining(false);
       }
     },
-    [ensureSocket, showToast],
+    [ensureSocket],
   );
 
   const leaveRoom = useCallback(() => {
