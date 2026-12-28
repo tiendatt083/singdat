@@ -571,7 +571,7 @@ export function SongBrowserPanel() {
                         }
                       }}
                       onClick={() => handleSelectSong(song)}
-                      className="sd-focusable sd-surface rounded-2xl p-2.5 flex flex-col gap-2 text-left overflow-hidden group"
+                      className="sd-focusable-card sd-surface rounded-2xl p-2.5 flex flex-col gap-2 text-left group"
                     >
                       {/* Thumbnail 16:9 sắc nét */}
                       <div className="relative w-full aspect-video rounded-xl overflow-hidden bg-[#122B38] shrink-0">
@@ -597,9 +597,9 @@ export function SongBrowserPanel() {
                         )}
                       </div>
 
-                      {/* Tên bài tối đa 2 dòng chữ rõ */}
+                      {/* Tên bài tối đa 2 dòng chữ rõ — sáng nổi bật nhẹ theo tông Cyan khi đang focus */}
                       <div className="min-w-0 px-0.5">
-                        <h3 className="text-[16px] xl:text-[18px] leading-[1.3] font-semibold text-ink-primary line-clamp-2 min-h-[2.6em]">
+                        <h3 className="text-[16px] xl:text-[18px] leading-[1.3] font-semibold text-ink-primary group-data-[focused=true]:text-[#80FFF0] line-clamp-2 min-h-[2.6em] transition-colors">
                           {song.title}
                         </h3>
                       </div>
