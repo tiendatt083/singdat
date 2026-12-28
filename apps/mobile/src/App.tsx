@@ -97,16 +97,12 @@ export function App() {
       />
 
       {/* Nội dung phủ kín 100% chiều ngang theo thiết bị (Mobile 1 cột / iPad 2 cột / Laptop 2 cột lớn full màn hình) */}
-      <main className="flex-1 w-full px-3.5 md:px-6 pt-3.5 md:pt-5 pb-24 md:pb-28">
+      <main className="flex-1 w-full px-3.5 md:px-6 pb-24 md:pb-28">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
-          {/* Trên Mobile & iPad hiện Đang phát ở trên cùng; trên Laptop dời sang cột phải */}
-          <div className="lg:hidden">
-            <NowPlayingCard player={player} />
-          </div>
-
-          {/* Cột chính: Tìm kiếm + 5 Tab + Lưới bài hát */}
+          {/* Cột chính: Khối đứng im (Đang phát + Tìm kiếm + 5 Tab) & Lưới bài hát cuộn mượt bên dưới */}
           <div className="lg:col-span-8 min-w-0">
             <MobileSongBrowser
+              mobileNowPlaying={<NowPlayingCard player={player} />}
               onSelectSong={(song) => sendAddSong(song, false)}
               onPrioritizeSong={(song) => sendAddSong(song, true)}
               onNotify={showToast}
@@ -114,7 +110,7 @@ export function App() {
           </div>
 
           {/* Cột phải trên Laptop/Desktop: Đang phát trên TV + Hàng chờ trực tiếp luôn hiển thị */}
-          <aside className="hidden lg:flex lg:col-span-4 flex-col gap-4 sticky top-[76px] max-h-[calc(100vh-160px)]">
+          <aside className="hidden lg:flex lg:col-span-4 flex-col gap-4 sticky top-[76px] pt-4 max-h-[calc(100vh-160px)]">
             <NowPlayingCard player={player} />
 
             <section className="sd-surface rounded-2xl p-4 flex flex-col gap-3 min-h-0 flex-1 overflow-hidden">

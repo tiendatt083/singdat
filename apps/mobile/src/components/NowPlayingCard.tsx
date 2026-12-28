@@ -17,32 +17,32 @@ export function NowPlayingCard({ player }: NowPlayingCardProps) {
     <section
       data-testid="now-playing-card"
       aria-label="Đang phát trên TV"
-      className="sd-surface rounded-2xl p-3 flex items-center gap-3"
+      className="sd-surface rounded-2xl p-2 lg:p-3 flex items-center gap-2.5 lg:gap-3"
     >
       {/* Thumbnail nhỏ hoặc biểu tượng SingDat khi đang chờ */}
       {current ? (
-        <div className="relative w-20 aspect-video rounded-xl overflow-hidden bg-[#122B38] shrink-0">
+        <div className="relative w-16 lg:w-20 aspect-video rounded-xl overflow-hidden bg-[#122B38] shrink-0">
           <img
             src={current.song.thumbnail}
             alt={current.song.title}
             className="w-full h-full object-cover"
           />
           <span
-            className={`absolute bottom-1 right-1 w-2.5 h-2.5 rounded-full ${
+            className={`absolute bottom-1 right-1 w-2 h-2 lg:w-2.5 lg:h-2.5 rounded-full ${
               isPlaying ? 'bg-accent-live shadow-glow-live' : 'bg-accent-secondary'
             }`}
           />
         </div>
       ) : (
-        <div className="w-20 aspect-video rounded-xl bg-singdat-base border border-surface flex items-center justify-center shrink-0">
-          <span className="text-mobile-caption font-extrabold text-accent-primary">
+        <div className="w-16 lg:w-20 aspect-video rounded-xl bg-singdat-base border border-surface flex items-center justify-center shrink-0">
+          <span className="text-[11px] lg:text-mobile-caption font-extrabold text-accent-primary">
             SingDat
           </span>
         </div>
       )}
 
       {/* Thông tin bài đang phát */}
-      <div className="min-w-0 flex-1 flex flex-col gap-1">
+      <div className="min-w-0 flex-1 flex flex-col gap-0.5">
         <span
           className={`text-[11px] font-bold uppercase tracking-wider ${
             isPlaying

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Category, Song } from '@singdat/shared';
 import {
   fetchRecommendedSongs,
@@ -32,6 +32,7 @@ function mergeUniqueSongs(prev: Song[], next: Song[]): Song[] {
 }
 
 interface MobileSongBrowserProps {
+  mobileNowPlaying?: ReactNode;
   onSelectSong: (song: Song) => void;
   onPrioritizeSong: (song: Song) => void;
   onNotify: (message: string, tone?: 'info' | 'success' | 'priority' | 'warning') => void;
@@ -41,6 +42,7 @@ interface MobileSongBrowserProps {
  * Tìm kiếm tức thì & 5 tab thể loại trên Mobile/Desktop (cuộn trượt mượt như bản TV, không chia trang).
  */
 export function MobileSongBrowser({
+  mobileNowPlaying,
   onSelectSong,
   onPrioritizeSong,
   onNotify,
@@ -50,7 +52,6 @@ export function MobileSongBrowser({
   const [songs, setSongs] = useState<Song[]>([]);
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(false);
-  const [totalSongs, setTotalSongs] = useState(0);
   const [canFetchMore, setCanFetchMore] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
@@ -82,7 +83,6 @@ export function MobileSongBrowser({
           const initial = data.items.slice(0, MAX_DISPLAY_SONGS);
           setSongs(initial);
           setHasMore(1 < data.totalPages && initial.length < MAX_DISPLAY_SONGS);
-          setTotalSongs(data.total);
           setCanFetchMore(false);
         } else {
           const data = await fetchSearchSongs(
@@ -95,7 +95,6 @@ export function MobileSongBrowser({
           const initial = data.items.slice(0, MAX_DISPLAY_SONGS);
           setSongs(initial);
           setHasMore(1 < data.totalPages && initial.length < MAX_DISPLAY_SONGS);
-          setTotalSongs(data.total);
           setCanFetchMore(
             data.canFetchMoreFromYoutube || (data.total < 6 && trimmed.length >= 3),
           );
@@ -192,7 +191,6 @@ export function MobileSongBrowser({
       setPage(1);
       setSongs(initial);
       setHasMore(1 < data.totalPages && initial.length < MAX_DISPLAY_SONGS);
-      setTotalSongs(data.total);
       setCanFetchMore(false);
       onNotify(
         data.items.length > 0
@@ -212,70 +210,78 @@ export function MobileSongBrowser({
 
   return (
     <section className="flex flex-col gap-3">
-      {/* Ô nhập tìm kiếm dùng bàn phím gốc điện thoại */}
-      <div className="relative flex items-center">
-        <svg
-          className="w-5 h-5 text-accent-primary absolute left-3.5 pointer-events-none"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <circle cx="11" cy="11" r="8" />
-          <line x1="21" y1="21" x2="16.65" y2="16.65" />
-        </svg>
-
-        <input
-          type="text"
-          inputMode="search"
-          data-testid="mobile-search-input"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder="Tìm tên bài hát, ca sĩ..."
-          aria-label="Tìm tên bài hát"
-          className="w-full h-12 rounded-2xl bg-surface border border-surface pl-11 pr-4 text-mobile-title text-ink-primary placeholder:text-ink-secondary/70 outline-none focus:border-accent-primary"
-        />
-      </div>
-
-      {/* 5 tab thể loại cuộn ngang đúng thứ tự (KHÔNG có Thêm) */}
+      {/* Khối đứng im (Sticky) khi cuộn danh sách bài hát: Đang phát (Mobile/iPad) + Ô tìm kiếm + 5 Tab thể loại */}
       <div
-        data-testid="mobile-category-tabs"
-        role="tablist"
-        aria-label="Thể loại nhạc"
-        className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5"
+        style={{
+          backdropFilter: 'blur(14px)',
+          WebkitBackdropFilter: 'blur(14px)',
+        }}
+        className="sticky top-[57px] z-10 -mx-3.5 md:-mx-6 px-3.5 md:px-6 pt-2 pb-1.5 bg-[#1B4E6B]/95 border-b border-white/10 flex flex-col gap-2"
       >
-        {MOBILE_CATEGORY_TABS.map((tab) => {
-          const isActive = tab.id === activeCategory;
-          return (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              data-testid={`mobile-tab-${tab.id}`}
-              onClick={() => setActiveCategory(tab.id)}
-              className={`sd-focusable sd-surface rounded-xl px-5 h-10 shrink-0 text-mobile-body font-bold whitespace-nowrap ${
-                isActive
-                  ? 'text-accent-primary bg-accent-primary/15 border-accent-primary/60'
-                  : 'text-ink-secondary'
-              }`}
-            >
-              <span>{tab.label}</span>
-            </button>
-          );
-        })}
+        {mobileNowPlaying && <div className="lg:hidden">{mobileNowPlaying}</div>}
+
+        {/* Ô nhập tìm kiếm dùng bàn phím gốc điện thoại */}
+        <div className="relative flex items-center">
+          <svg
+            className="w-4 h-4 md:w-5 md:h-5 text-accent-primary absolute left-3.5 pointer-events-none"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+
+          <input
+            type="text"
+            inputMode="search"
+            data-testid="mobile-search-input"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Tìm tên bài hát, ca sĩ..."
+            aria-label="Tìm tên bài hát"
+            className="w-full h-10 md:h-11 rounded-xl md:rounded-2xl bg-surface border border-surface pl-10 md:pl-11 pr-4 text-[15px] md:text-mobile-title text-ink-primary placeholder:text-ink-secondary/70 outline-none focus:border-accent-primary"
+          />
+        </div>
+
+        {/* 5 tab thể loại cuộn ngang đúng thứ tự — chừa khoảng đệm py-1.5 để viền sáng không bị cắt trên/dưới */}
+        <div
+          data-testid="mobile-category-tabs"
+          role="tablist"
+          aria-label="Thể loại nhạc"
+          className="flex items-center gap-2 overflow-x-auto no-scrollbar py-1.5 -my-1 px-1 -mx-1"
+        >
+          {MOBILE_CATEGORY_TABS.map((tab) => {
+            const isActive = tab.id === activeCategory;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                data-testid={`mobile-tab-${tab.id}`}
+                onClick={() => setActiveCategory(tab.id)}
+                className={`sd-focusable-row sd-surface rounded-xl px-4 md:px-5 h-9 md:h-10 shrink-0 text-mobile-body font-bold whitespace-nowrap ${
+                  isActive
+                    ? 'text-accent-primary bg-accent-primary/15 border-accent-primary/60'
+                    : 'text-ink-secondary'
+                }`}
+              >
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
-      {/* Tiêu đề phụ */}
-      <div className="flex items-center justify-between px-0.5">
-        <span className="text-mobile-caption font-semibold text-ink-secondary uppercase tracking-wider">
+      {/* Tiêu đề phụ (đã bỏ số lượng bài bên phải cho gọn) */}
+      <div className="flex items-center px-0.5">
+        <span className="text-mobile-caption font-semibold text-ink-secondary uppercase tracking-wider truncate">
           {trimmedQuery ? `Kết quả cho "${trimmedQuery}"` : 'Bài hát đề xuất'}
-        </span>
-        <span className="text-mobile-caption text-ink-secondary tabular-nums">
-          {totalSongs} bài
         </span>
       </div>
 

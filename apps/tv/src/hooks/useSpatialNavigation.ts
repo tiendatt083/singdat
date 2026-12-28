@@ -236,8 +236,34 @@ export function useSpatialNavigation(): void {
           store.toggleFullscreen(false);
           return;
         }
+
+        // Đang lướt danh sách bài, gợi ý, bàn phím, hàng chờ hoặc thanh trên cùng:
+        // Nhấn nút Trở về (Back) 1 phát -> nhảy thẳng ngay xuống thanh Dock điều khiển đáy!
+        const currentFocused = document.querySelector<HTMLElement>(
+          '[data-tv-focusable="true"][data-focused="true"]',
+        );
+        const currentZone = currentFocused
+          ?.closest<HTMLElement>('[data-tv-zone]')
+          ?.getAttribute('data-tv-zone');
+
+        if (currentZone !== 'bottombar') {
+          const dockBtn =
+            document.querySelector<HTMLElement>('[data-tv-id="ctrl-toggle-play"]') ??
+            document.querySelector<HTMLElement>('[data-tv-zone="bottombar"] [data-tv-focusable="true"]');
+          if (dockBtn) {
+            setActiveFocusElement(dockBtn);
+            return;
+          }
+        }
+
+        // Nếu đang đứng sẵn ở thanh Dock mà nhấn Trở về thêm lần nữa:
+        // đóng Hàng chờ về bàn phím, hoặc xóa từ khóa tìm kiếm về danh sách đề xuất
         if (store.rightPanelMode === 'queue') {
           store.toggleQueuePanel('keyboard');
+          return;
+        }
+        if (store.searchQuery.trim().length > 0) {
+          store.setSearchQuery('');
           return;
         }
         return;
