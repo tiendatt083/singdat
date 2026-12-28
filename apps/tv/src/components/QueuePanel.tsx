@@ -1,11 +1,27 @@
-import { useState } from 'react';
+import {
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import { useKaraokeStore } from '../store/useKaraokeStore';
+
+interface ActiveTvDragState {
+  queueId: string;
+  startIndex: number;
+  targetIndex: number;
+  startY: number;
+  offsetYCss: number;
+  scale: number;
+  itemStrideCss: number;
+  hasDragged: boolean;
+}
 
 /**
  * Bảng "Hàng chờ" hiển thị thay thế vị trí bàn phím ảo (chuyển mượt 220ms).
- * - Gọn gàng tối đa: chỉ hiển thị tên bài hát (không số thứ tự, không ảnh, không dòng "Smart TV").
- * - Nút 3 gạch ngang (≡) bên trái để nhấn OK giữ -> Lên/Xuống đổi vị trí -> OK thả (hỗ trợ cả kéo thả chuột).
- * - 3 nút thao tác bên phải đúng thứ tự: Ưu tiên | Icon Phát | Icon thùng rác.
+ * Hỗ trợ đầy đủ cả 2 cách đổi thứ tự bài hát:
+ * 1. Điều khiển Remote TV: nhấn OK vào nút 3 gạch (≡) để giữ -> nhấn Lên/Xuống đổi vị trí -> nhấn OK hoặc Trở về để thả.
+ * 2. Chuột / Magic Remote: giữ và kéo nút 3 gạch (≡) lên/xuống mượt 60fps (Pointer Events chuẩn tỉ lệ TvViewportScaler),
+ *    hoặc bấm chọn bài cần dời rồi bấm vào dòng đích để chuyển ngay tới vị trí đó.
  */
 export function QueuePanel() {
   const queue = useKaraokeStore((s) => s.queue);
@@ -16,10 +32,108 @@ export function QueuePanel() {
   const removeFromQueue = useKaraokeStore((s) => s.removeFromQueue);
   const setGrabbedQueueId = useKaraokeStore((s) => s.setGrabbedQueueId);
 
-  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [drag, setDrag] = useState<ActiveTvDragState | null>(null);
+  const dragRef = useRef<ActiveTvDragState | null>(null);
+  const suppressNextClickRef = useRef(false);
+  const rowRefs = useRef<Map<string, HTMLDivElement>>(new Map());
 
-  const handleToggleGrab = (queueId: string) => {
+  const handleToggleGrab = (queueId: string, idx: number) => {
+    if (suppressNextClickRef.current) {
+      suppressNextClickRef.current = false;
+      return;
+    }
+
+    // Nếu đang giữ 1 bài khác rồi bấm vào dòng này -> dời thẳng bài đang giữ tới vị trí này và thả
+    if (grabbedQueueId && grabbedQueueId !== queueId) {
+      moveQueueItem(grabbedQueueId, idx);
+      setGrabbedQueueId(null);
+      return;
+    }
+
     setGrabbedQueueId(grabbedQueueId === queueId ? null : queueId);
+  };
+
+  const handleGripPointerDown = (
+    e: ReactPointerEvent<HTMLButtonElement>,
+    queueId: string,
+    idx: number,
+  ) => {
+    // Chỉ xử lý nút chuột trái / chạm cảm ứng
+    if (e.button !== 0) return;
+
+    const rowEl = rowRefs.current.get(queueId);
+    const rectHeight = rowEl ? rowEl.getBoundingClientRect().height : 46;
+    const offsetHeight = rowEl && rowEl.offsetHeight > 0 ? rowEl.offsetHeight : 46;
+    const scale = offsetHeight > 0 ? rectHeight / offsetHeight : 1;
+    const itemStrideCss = offsetHeight + 6; // khớp space-y-1.5 (6px)
+
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Bỏ qua trên môi trường không hỗ trợ pointer capture
+    }
+
+    const initial: ActiveTvDragState = {
+      queueId,
+      startIndex: idx,
+      targetIndex: idx,
+      startY: e.clientY,
+      offsetYCss: 0,
+      scale: scale > 0 ? scale : 1,
+      itemStrideCss,
+      hasDragged: false,
+    };
+    dragRef.current = initial;
+  };
+
+  const handleGripPointerMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    const current = dragRef.current;
+    if (!current) return;
+
+    const rawDy = e.clientY - current.startY;
+    if (!current.hasDragged && Math.abs(rawDy) < 8) {
+      return;
+    }
+
+    e.preventDefault();
+    const offsetYCss = rawDy / current.scale;
+    const deltaSlots = Math.round(offsetYCss / current.itemStrideCss);
+    const clampedTarget = Math.max(
+      0,
+      Math.min(queue.length - 1, current.startIndex + deltaSlots),
+    );
+
+    const updated: ActiveTvDragState = {
+      ...current,
+      offsetYCss,
+      targetIndex: clampedTarget,
+      hasDragged: true,
+    };
+    dragRef.current = updated;
+    setDrag(updated);
+  };
+
+  const finishGripDrag = () => {
+    const current = dragRef.current;
+    if (!current) return;
+
+    dragRef.current = null;
+    setDrag(null);
+
+    if (current.hasDragged) {
+      // Ngăn sự kiện click phát sinh ngay sau khi thả kéo làm bật nhầm chế độ giữ Remote
+      suppressNextClickRef.current = true;
+      window.setTimeout(() => {
+        suppressNextClickRef.current = false;
+      }, 120);
+
+      if (current.targetIndex !== current.startIndex) {
+        moveQueueItem(current.queueId, current.targetIndex);
+      }
+      if (grabbedQueueId === current.queueId) {
+        setGrabbedQueueId(null);
+      }
+    }
   };
 
   return (
@@ -61,30 +175,57 @@ export function QueuePanel() {
       ) : (
         <div
           data-tv-scroll-container="true"
-          className="flex-1 min-h-0 overflow-y-auto sd-tv-scroll flex flex-col space-y-1.5 px-1 py-0.5"
+          className="flex-1 min-h-0 overflow-y-auto sd-tv-scroll flex flex-col space-y-1.5 px-1 py-0.5 relative"
         >
           {queue.map((item, idx) => {
             const isGrabbed = grabbedQueueId === item.queueId;
+            const isDragged = drag?.queueId === item.queueId;
+
+            let shiftY = 0;
+            if (drag && !isDragged) {
+              if (
+                drag.startIndex < drag.targetIndex &&
+                idx > drag.startIndex &&
+                idx <= drag.targetIndex
+              ) {
+                shiftY = -drag.itemStrideCss;
+              } else if (
+                drag.startIndex > drag.targetIndex &&
+                idx >= drag.targetIndex &&
+                idx < drag.startIndex
+              ) {
+                shiftY = drag.itemStrideCss;
+              }
+            }
+
+            const rowStyle = isDragged
+              ? {
+                  transform: `translate3d(0, ${drag.offsetYCss}px, 0) scale(1.02)`,
+                  zIndex: 25,
+                }
+              : drag
+                ? {
+                    transform: `translate3d(0, ${shiftY}px, 0)`,
+                    transition: 'transform 160ms cubic-bezier(0.22, 1, 0.36, 1)',
+                  }
+                : undefined;
+
             return (
               <div
                 key={item.queueId}
-                data-testid={`queue-row-${idx}`}
-                draggable
-                onDragStart={() => setDraggingId(item.queueId)}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  if (draggingId && draggingId !== item.queueId) {
-                    moveQueueItem(draggingId, idx);
-                  }
+                ref={(el) => {
+                  if (el) rowRefs.current.set(item.queueId, el);
+                  else rowRefs.current.delete(item.queueId);
                 }}
-                onDragEnd={() => setDraggingId(null)}
-                className={`rounded-xl px-1.5 py-1.5 flex items-center space-x-2 shrink-0 transition-transform duration-focus ease-focus ${
-                  isGrabbed
-                    ? 'bg-accent-primary/15 border-2 border-accent-primary shadow-focus-cyan scale-[1.01]'
+                data-testid={`queue-row-${idx}`}
+                style={rowStyle}
+                className={`rounded-xl px-1.5 py-1.5 flex items-center space-x-2 shrink-0 ${
+                  isGrabbed || isDragged
+                    ? 'bg-[#173D52] border-2 border-accent-primary shadow-focus-cyan'
                     : 'sd-surface'
                 }`}
               >
-                {/* Nút 3 gạch ngang (≡) để giữ & di chuyển thứ tự bài bằng Remote Lên/Xuống */}
+                {/* Nút 3 gạch ngang (≡) / mũi tên lên xuống (↕ khi đang giữ): hỗ trợ cả Remote TV & kéo thả chuột */}
                 <button
                   type="button"
                   data-tv-focusable="true"
@@ -96,31 +237,52 @@ export function QueuePanel() {
                   title={
                     isGrabbed
                       ? 'Nhấn Lên/Xuống để đổi thứ tự, nhấn OK để thả'
-                      : 'Nhấn OK để giữ và đổi thứ tự bài'
+                      : 'Nhấn OK hoặc kéo lên/xuống để đổi thứ tự bài'
                   }
-                  onClick={() => handleToggleGrab(item.queueId)}
-                  className={`sd-focusable w-8 h-8 rounded-lg flex items-center justify-center shrink-0 cursor-grab active:cursor-grabbing ${
-                    isGrabbed
+                  onPointerDown={(e) => handleGripPointerDown(e, item.queueId, idx)}
+                  onPointerMove={handleGripPointerMove}
+                  onPointerUp={finishGripDrag}
+                  onPointerCancel={finishGripDrag}
+                  onClick={() => handleToggleGrab(item.queueId, idx)}
+                  className={`sd-focusable w-8 h-8 rounded-lg flex items-center justify-center shrink-0 touch-none select-none cursor-grab active:cursor-grabbing ${
+                    isGrabbed || isDragged
                       ? 'bg-accent-primary text-[#122B38]'
                       : 'sd-surface text-ink-secondary'
                   }`}
                 >
-                  <svg
-                    className="w-4 h-4"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.4"
-                    strokeLinecap="round"
-                    aria-hidden="true"
-                  >
-                    <line x1="4" y1="7" x2="20" y2="7" />
-                    <line x1="4" y1="12" x2="20" y2="12" />
-                    <line x1="4" y1="17" x2="20" y2="17" />
-                  </svg>
+                  {isGrabbed || isDragged ? (
+                    <svg
+                      className="w-4 h-4"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <polyline points="8 8 12 4 16 8" />
+                      <polyline points="8 16 12 20 16 16" />
+                      <line x1="12" y1="4" x2="12" y2="20" />
+                    </svg>
+                  ) : (
+                    <svg
+                      className="w-4 h-4"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.4"
+                      strokeLinecap="round"
+                      aria-hidden="true"
+                    >
+                      <line x1="4" y1="7" x2="20" y2="7" />
+                      <line x1="4" y1="12" x2="20" y2="12" />
+                      <line x1="4" y1="17" x2="20" y2="17" />
+                    </svg>
+                  )}
                 </button>
 
-                {/* Chỉ hiển thị tên bài hát cỡ chữ to rõ hơn, giữ nguyên chiều cao dòng */}
+                {/* Tên bài hát cỡ chữ to rõ */}
                 <p className="min-w-0 flex-1 text-[17px] xl:text-[19px] leading-tight font-semibold text-ink-primary truncate">
                   {item.song.title}
                 </p>

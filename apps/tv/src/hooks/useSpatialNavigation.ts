@@ -685,9 +685,14 @@ export function useSpatialNavigation(): void {
       const target = (event.target as HTMLElement | null)?.closest<HTMLElement>(
         '[data-tv-focusable="true"]',
       );
-      if (target && isElementVisibleAndEnabled(target)) {
-        setActiveFocusElement(target);
+      if (!target || !isElementVisibleAndEnabled(target)) return;
+
+      // Nếu đang giữ 1 bài trong Hàng chờ mà click ra ngoài hàng chờ -> tự thả bài đang giữ
+      const store = useKaraokeStore.getState();
+      if (store.grabbedQueueId && getZone(target) !== 'queue') {
+        store.setGrabbedQueueId(null);
       }
+      setActiveFocusElement(target);
     };
 
     window.addEventListener('mousedown', handlePointerDown);
@@ -780,12 +785,12 @@ export function useSpatialNavigation(): void {
             );
             if (targetIndex !== currentIndex) {
               store.moveQueueItem(grabbedId, targetIndex);
-              window.requestAnimationFrame(() => {
+              window.setTimeout(() => {
                 const handleEl = document.querySelector<HTMLElement>(
                   `[data-tv-id="queue-drag-${grabbedId}"]`,
                 );
                 setActiveFocusElement(handleEl);
-              });
+              }, 0);
             }
           }
           return;
@@ -797,12 +802,12 @@ export function useSpatialNavigation(): void {
         if (isEnterKey) {
           consumeEvent();
           store.setGrabbedQueueId(null);
-          window.requestAnimationFrame(() => {
+          window.setTimeout(() => {
             const handleEl = document.querySelector<HTMLElement>(
               `[data-tv-id="queue-drag-${grabbedId}"]`,
             );
             setActiveFocusElement(handleEl);
-          });
+          }, 0);
           return;
         }
       }
