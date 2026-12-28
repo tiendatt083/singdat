@@ -108,6 +108,7 @@ export class PostgresDatabaseAdapter implements DatabaseAdapter {
             AND column_name = 'fetched_at'
             AND data_type <> 'bigint'
         ) THEN
+          ALTER TABLE search_cache ALTER COLUMN fetched_at DROP DEFAULT;
           ALTER TABLE search_cache
             ALTER COLUMN fetched_at TYPE BIGINT
             USING (EXTRACT(EPOCH FROM fetched_at)::BIGINT * 1000);
