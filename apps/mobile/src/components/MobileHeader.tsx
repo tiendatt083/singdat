@@ -29,9 +29,9 @@ export function MobileHeader({
   return (
     <header
       data-testid="mobile-header"
-      className="sticky top-0 z-30 bg-[#122B38]/95 border-b border-surface px-4 lg:px-6 py-2.5"
+      className="sticky top-0 z-30 bg-[#0D2534]/90 border-b border-surface px-4 lg:px-6 py-2.5"
     >
-      <div className="w-full max-w-7xl mx-auto flex items-center justify-between gap-3">
+      <div className="w-full flex items-center justify-between gap-3">
         <div className="flex items-center gap-2.5 min-w-0">
           <SingDatLogo size="sm" showWordmark={false} />
 

@@ -208,17 +208,13 @@ export function MobileSongBrowser({
               aria-selected={isActive}
               data-testid={`mobile-tab-${tab.id}`}
               onClick={() => setActiveCategory(tab.id)}
-              className={`sd-focusable sd-surface relative rounded-xl px-4 h-10 shrink-0 text-mobile-body font-bold ${
-                isActive ? 'text-accent-primary bg-surface-hover' : 'text-ink-secondary'
+              className={`sd-focusable sd-surface rounded-xl px-5 h-10 shrink-0 text-mobile-body font-bold whitespace-nowrap ${
+                isActive
+                  ? 'text-accent-primary bg-accent-primary/15 border-accent-primary/60'
+                  : 'text-ink-secondary'
               }`}
             >
               <span>{tab.label}</span>
-              <span
-                aria-hidden="true"
-                className={`absolute bottom-1 left-2.5 right-2.5 h-[2.5px] rounded-full bg-accent-primary transition-transform duration-focus ease-focus origin-center ${
-                  isActive ? 'scale-x-100 opacity-100' : 'scale-x-0 opacity-0'
-                }`}
-              />
             </button>
           );
         })}
@@ -241,7 +237,7 @@ export function MobileSongBrowser({
             {errorMsg}
           </div>
         ) : showSkeleton ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3">
             {Array.from({ length: 6 }).map((_, idx) => (
               <div
                 key={`mob-skel-${idx}`}
@@ -271,7 +267,7 @@ export function MobileSongBrowser({
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-3">
             {songs.map((song, idx) => {
               const addedNormal = justAddedKey === `add:${song.videoId}`;
               const addedPrio = justAddedKey === `prio:${song.videoId}`;
@@ -292,13 +288,10 @@ export function MobileSongBrowser({
                       <h3 className="text-mobile-title font-semibold text-ink-primary line-clamp-2 md:min-h-[2.8em]">
                         {song.title}
                       </h3>
-                      <p className="text-mobile-caption text-ink-secondary truncate mt-1">
-                        {song.channel}
-                      </p>
                     </div>
                   </div>
 
-                  {/* 2 nút thao tác rõ ràng: Chọn bài (Cyan) & Ưu tiên (Magenta) */}
+                  {/* 2 nút thao tác hài hòa đồng bộ TV: Chọn bài (Ngọc sáng) & Ưu tiên (Kính trắng) */}
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       type="button"
@@ -310,7 +303,7 @@ export function MobileSongBrowser({
                       className={`sd-focusable h-10 rounded-xl border text-mobile-body font-bold flex items-center justify-center gap-1.5 ${
                         addedNormal
                           ? 'bg-accent-live/25 border-accent-live text-accent-live'
-                          : 'bg-accent-primary/15 border-accent-primary/60 text-accent-primary'
+                          : 'bg-accent-primary/15 border-accent-primary/55 text-accent-primary'
                       }`}
                     >
                       <span>{addedNormal ? '✓ Đã chọn' : '+ Chọn bài'}</span>
@@ -325,8 +318,8 @@ export function MobileSongBrowser({
                       }}
                       className={`sd-focusable h-10 rounded-xl border text-mobile-body font-bold flex items-center justify-center gap-1.5 ${
                         addedPrio
-                          ? 'bg-accent-secondary text-ink-primary border-accent-secondary'
-                          : 'bg-accent-secondary/20 border-accent-secondary text-accent-secondary'
+                          ? 'bg-accent-primary text-[#0D2534] border-accent-primary'
+                          : 'bg-white/12 border-white/25 text-white hover:bg-white/20'
                       }`}
                     >
                       <span>{addedPrio ? '✓ Đã ưu tiên' : '★ Ưu tiên'}</span>

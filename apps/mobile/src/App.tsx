@@ -96,8 +96,8 @@ export function App() {
         }}
       />
 
-      {/* Nội dung tự co giãn theo thiết bị (Mobile 1 cột / iPad lưới 2 cột / Laptop 2 cột lớn + Hàng chờ luôn mở) */}
-      <main className="flex-1 w-full max-w-7xl mx-auto px-3.5 md:px-6 pt-3.5 md:pt-5 pb-24 md:pb-24">
+      {/* Nội dung phủ kín 100% chiều ngang theo thiết bị (Mobile 1 cột / iPad 2 cột / Laptop 2 cột lớn full màn hình) */}
+      <main className="flex-1 w-full px-3.5 md:px-6 pt-3.5 md:pt-5 pb-24 md:pb-28">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
           {/* Trên Mobile & iPad hiện Đang phát ở trên cùng; trên Laptop dời sang cột phải */}
           <div className="lg:hidden">
