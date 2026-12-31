@@ -302,10 +302,12 @@ export function QueuePanel() {
                     title="Ưu tiên lên đầu"
                     onClick={() => prioritizeSong(item.queueId)}
                     style={{
-                      backgroundColor: 'rgba(61, 245, 223, 0.16)',
-                      borderColor: 'rgba(61, 245, 223, 0.5)',
+                      backgroundColor: 'rgba(251, 191, 36, 0.24)',
+                      borderColor: 'rgba(252, 211, 77, 0.85)',
+                      borderWidth: '1.5px',
+                      color: '#FDE047',
                     }}
-                    className="sd-focusable rounded-lg w-8 h-8 border flex items-center justify-center text-accent-primary shrink-0 disabled:opacity-30 disabled:pointer-events-none"
+                    className="sd-focusable rounded-lg w-8 h-8 border flex items-center justify-center shrink-0 disabled:opacity-30 disabled:pointer-events-none"
                   >
                     <svg
                       className="w-4 h-4"
@@ -328,10 +330,12 @@ export function QueuePanel() {
                     title="Phát ngay"
                     onClick={() => playQueueItemNow(item.queueId)}
                     style={{
-                      backgroundColor: 'rgba(255, 255, 255, 0.14)',
-                      borderColor: 'rgba(255, 255, 255, 0.3)',
+                      backgroundColor: 'rgba(61, 245, 223, 0.26)',
+                      borderColor: 'rgba(61, 245, 223, 0.9)',
+                      borderWidth: '1.5px',
+                      color: '#5FFBF1',
                     }}
-                    className="sd-focusable rounded-lg w-8 h-8 border flex items-center justify-center text-white shrink-0"
+                    className="sd-focusable rounded-lg w-8 h-8 border flex items-center justify-center shrink-0"
                   >
                     <svg
                       className="w-4 h-4"
@@ -354,17 +358,19 @@ export function QueuePanel() {
                     title="Xóa khỏi hàng chờ"
                     onClick={() => removeFromQueue(item.queueId)}
                     style={{
-                      backgroundColor: 'rgba(255, 117, 143, 0.12)',
-                      borderColor: 'rgba(255, 117, 143, 0.32)',
+                      backgroundColor: 'rgba(255, 92, 122, 0.24)',
+                      borderColor: 'rgba(255, 117, 143, 0.88)',
+                      borderWidth: '1.5px',
+                      color: '#FF758F',
                     }}
-                    className="sd-focusable rounded-lg w-8 h-8 border flex items-center justify-center text-ink-secondary hover:text-accent-secondary shrink-0"
+                    className="sd-focusable rounded-lg w-8 h-8 border flex items-center justify-center shrink-0"
                   >
                     <svg
                       className="w-4 h-4"
                       viewBox="0 0 24 24"
                       fill="none"
                       stroke="currentColor"
-                      strokeWidth="2.1"
+                      strokeWidth="2.3"
                       strokeLinecap="round"
                       strokeLinejoin="round"
                       aria-hidden="true"
