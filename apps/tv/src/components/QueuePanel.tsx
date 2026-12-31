@@ -198,11 +198,12 @@ export function QueuePanel() {
               }
             }
 
-            const rowStyle = isDragged
-              ? {
-                  transform: `translate3d(0, ${drag.offsetYCss}px, 0) scale(1.02)`,
-                  zIndex: 25,
-                }
+            const rowStyle =
+              isDragged && drag
+                ? {
+                    transform: `translate3d(0, ${drag.offsetYCss}px, 0) scale(1.02)`,
+                    zIndex: 25,
+                  }
               : drag
                 ? {
                     transform: `translate3d(0, ${shiftY}px, 0)`,
@@ -300,7 +301,11 @@ export function QueuePanel() {
                     aria-label={`Ưu tiên bài ${item.song.title}`}
                     title="Ưu tiên lên đầu"
                     onClick={() => prioritizeSong(item.queueId)}
-                    className="sd-focusable rounded-lg w-8 h-8 bg-accent-primary/15 border border-accent-primary/50 flex items-center justify-center text-accent-primary shrink-0 disabled:opacity-30 disabled:pointer-events-none"
+                    style={{
+                      backgroundColor: 'rgba(61, 245, 223, 0.16)',
+                      borderColor: 'rgba(61, 245, 223, 0.5)',
+                    }}
+                    className="sd-focusable rounded-lg w-8 h-8 border flex items-center justify-center text-accent-primary shrink-0 disabled:opacity-30 disabled:pointer-events-none"
                   >
                     <svg
                       className="w-4 h-4"
@@ -322,7 +327,11 @@ export function QueuePanel() {
                     aria-label={`Phát ngay ${item.song.title}`}
                     title="Phát ngay"
                     onClick={() => playQueueItemNow(item.queueId)}
-                    className="sd-focusable rounded-lg w-8 h-8 bg-white/12 border border-white/25 flex items-center justify-center text-white shrink-0"
+                    style={{
+                      backgroundColor: 'rgba(255, 255, 255, 0.14)',
+                      borderColor: 'rgba(255, 255, 255, 0.3)',
+                    }}
+                    className="sd-focusable rounded-lg w-8 h-8 border flex items-center justify-center text-white shrink-0"
                   >
                     <svg
                       className="w-4 h-4"
@@ -344,7 +353,11 @@ export function QueuePanel() {
                     aria-label={`Xóa ${item.song.title}`}
                     title="Xóa khỏi hàng chờ"
                     onClick={() => removeFromQueue(item.queueId)}
-                    className="sd-focusable rounded-lg w-8 h-8 bg-white/8 border border-white/15 flex items-center justify-center text-ink-secondary hover:text-accent-secondary shrink-0"
+                    style={{
+                      backgroundColor: 'rgba(255, 117, 143, 0.12)',
+                      borderColor: 'rgba(255, 117, 143, 0.32)',
+                    }}
+                    className="sd-focusable rounded-lg w-8 h-8 border flex items-center justify-center text-ink-secondary hover:text-accent-secondary shrink-0"
                   >
                     <svg
                       className="w-4 h-4"

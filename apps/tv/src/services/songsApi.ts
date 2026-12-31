@@ -4,11 +4,99 @@ import {
   type Category,
   type PaginatedSongsResponse,
   type SearchSongsResponse,
+  type SearchSuggestionItem,
   type SearchSuggestionsResponse,
   type Song,
   type YoutubeSearchResponse,
 } from '@singdat/shared';
 import { getServerBaseUrl } from './tvSocketBridge';
+
+let jsonpSeq = 0;
+
+/**
+ * Gọi trực tiếp YouTube Autocomplete (JSONP) từ chính mạng Internet Việt Nam của Tivi:
+ * - 0 quota, không dính CORS kể cả khi chạy từ file:// trên Tizen TV.
+ * - Dùng làm nguồn dự phòng tức thì khi server Render bị Google hạn chế IP datacenter.
+ */
+function fetchDirectYoutubeJsonp(
+  query: string,
+  signal?: AbortSignal,
+): Promise<string[]> {
+  if (typeof document === 'undefined' || typeof window === 'undefined') {
+    return Promise.resolve([]);
+  }
+  if (signal?.aborted) return Promise.resolve([]);
+
+  return new Promise<string[]>((resolve) => {
+    jsonpSeq += 1;
+    const cbName = `__sdYtSuggest_${Date.now()}_${jsonpSeq}`;
+    const script = document.createElement('script');
+    let settled = false;
+
+    const cleanup = () => {
+      if (timerId !== null) {
+        window.clearTimeout(timerId);
+        timerId = null;
+      }
+      if (signal) {
+        signal.removeEventListener('abort', onAbort);
+      }
+      try {
+        delete (window as unknown as Record<string, unknown>)[cbName];
+      } catch {
+        (window as unknown as Record<string, unknown>)[cbName] = undefined;
+      }
+      if (script.parentNode) {
+        script.parentNode.removeChild(script);
+      }
+    };
+
+    const finish = (items: string[]) => {
+      if (settled) return;
+      settled = true;
+      cleanup();
+      resolve(items);
+    };
+
+    const onAbort = () => finish([]);
+    if (signal) {
+      signal.addEventListener('abort', onAbort, { once: true });
+    }
+
+    let timerId: number | null = window.setTimeout(() => finish([]), 2500);
+
+    (window as unknown as Record<string, unknown>)[cbName] = (payload: unknown) => {
+      if (!Array.isArray(payload) || !Array.isArray(payload[1])) {
+        finish([]);
+        return;
+      }
+      const list = (payload[1] as unknown[])
+        .map((entry) =>
+          Array.isArray(entry) && typeof entry[0] === 'string'
+            ? entry[0].trim()
+            : typeof entry === 'string'
+              ? entry.trim()
+              : '',
+        )
+        .filter(Boolean);
+      finish(list);
+    };
+
+    script.async = true;
+    script.src = `https://suggestqueries.google.com/complete/search?client=youtube&ds=yt&hl=vi&gl=vn&q=${encodeURIComponent(
+      query,
+    )}&callback=${cbName}`;
+    script.onerror = () => finish([]);
+    document.head.appendChild(script);
+  });
+}
+
+function isCleanClientSuggestion(text: string, category: Category): boolean {
+  if (category === 'all') return true;
+  const padded = ` ${normalizeVietnamese(text)} `;
+  const blocked = ['lyrics', 'lyric', 'loi bai hat', 'fancam', 'reaction', 'vlog', 'tiktok', 'shorts', 'vietsub'];
+  return !blocked.some((word) => padded.includes(` ${word} `));
+}
 
 const OFFLINE_FALLBACK_SONGS: Song[] = [
   {
@@ -185,22 +273,85 @@ export async function fetchSearchSuggestions(
     return { query: '', category, suggestions: [] };
   }
 
+  const lower = trimmed.toLowerCase();
   const baseUrl = getServerBaseUrl();
   const url = `${baseUrl}/api/songs/suggestions?q=${encodeURIComponent(
-    trimmed,
+    lower,
   )}&category=${encodeURIComponent(category)}`;
 
+  let serverItems: SearchSuggestionItem[] = [];
   try {
     const res = await fetch(url, { signal });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return (await res.json()) as SearchSuggestionsResponse;
+    if (res.ok) {
+      const data = (await res.json()) as SearchSuggestionsResponse;
+      serverItems = Array.isArray(data.suggestions) ? data.suggestions : [];
+    }
   } catch (err) {
     if (signal?.aborted) throw err;
+  }
+
+  const serverYtItems = serverItems.filter((item) => item.source === 'youtube');
+  const serverLocalItems = serverItems.filter((item) => item.source === 'local');
+
+  // Nếu server trả ít hơn 4 gợi ý YouTube -> TV tự hỏi thẳng YouTube Autocomplete (JSONP từ IP Việt Nam, 0 quota)
+  let directYtTexts: string[] = [];
+  if (serverYtItems.length < 4 && !signal?.aborted) {
+    const prefixQuery =
+      category === 'all'
+        ? lower
+        : category === 'karaoke'
+          ? lower.includes('karaoke')
+            ? lower
+            : `karaoke ${lower}`
+          : `${lower} karaoke ${category}`;
+
+    const [prefixList, plainList] = await Promise.all([
+      fetchDirectYoutubeJsonp(prefixQuery, signal),
+      prefixQuery !== lower
+        ? fetchDirectYoutubeJsonp(lower, signal)
+        : Promise.resolve<string[]>([]),
+    ]);
+    directYtTexts = [...prefixList, ...plainList];
+  }
+
+  const seen = new Set<string>();
+  const merged: SearchSuggestionItem[] = [];
+  const pushUnique = (text: string, source: 'youtube' | 'local') => {
+    const cleaned = text.trim();
+    const norm = normalizeVietnamese(cleaned);
+    if (!cleaned || !norm || seen.has(norm)) return;
+    seen.add(norm);
+    merged.push({ text: cleaned, source });
+  };
+
+  // Luôn ưu tiên tối đa 8 dòng gợi ý YouTube lên hàng đầu
+  for (const item of serverYtItems) {
+    pushUnique(item.text, 'youtube');
+    if (merged.length >= 8) break;
+  }
+  for (const text of directYtTexts) {
+    if (merged.length >= 8) break;
+    if (!isCleanClientSuggestion(text, category)) continue;
+    pushUnique(text, 'youtube');
+  }
+
+  // Bổ sung tối đa 2 dòng bài có sẵn ở phía dưới
+  let localCount = 0;
+  for (const item of serverLocalItems) {
+    const before = merged.length;
+    pushUnique(item.text, 'local');
+    if (merged.length > before) localCount += 1;
+    if (localCount >= 2 || merged.length >= 10) break;
+  }
+
+  if (merged.length === 0) {
     const fallbackMatches = OFFLINE_FALLBACK_SONGS.filter((song) =>
       matchesVietnameseQuery(song.title, trimmed),
     ).map((song) => ({ text: song.title, source: 'local' as const }));
     return { query: trimmed, category, suggestions: fallbackMatches };
   }
+
+  return { query: trimmed, category, suggestions: merged };
 }
 
 export async function fetchYoutubeMoreSongs(

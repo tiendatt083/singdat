@@ -202,14 +202,21 @@ export class SearchService {
     }
 
     const tokens = tokenizeVietnamese(trimmed);
-    const effectiveSuggestQuery = buildCategoryYoutubeQuery(trimmed, category);
-    const isSingleCompactWord = tokens.length === 1 && normalized.length >= 4;
+    const lowerQuery = trimmed.toLowerCase();
+    const prefixSuggestQuery =
+      category === 'all'
+        ? lowerQuery
+        : category === 'karaoke'
+          ? lowerQuery.includes('karaoke')
+            ? lowerQuery
+            : `karaoke ${lowerQuery}`
+          : buildCategoryYoutubeQuery(lowerQuery, category);
 
-    const [localRes, ytSuggestions, plainSuggestions] = await Promise.all([
+    const [localRes, prefixSuggestions, plainSuggestions] = await Promise.all([
       this.db.searchLocalSongs(normalized, tokens, category, 1, 6),
-      this.fetchYoutubeAutocomplete(effectiveSuggestQuery),
-      isSingleCompactWord && effectiveSuggestQuery !== trimmed
-        ? this.fetchYoutubeAutocomplete(trimmed)
+      this.fetchYoutubeAutocomplete(prefixSuggestQuery),
+      prefixSuggestQuery !== lowerQuery
+        ? this.fetchYoutubeAutocomplete(lowerQuery)
         : Promise.resolve<string[]>([]),
     ]);
 
@@ -225,7 +232,7 @@ export class SearchService {
     };
 
     // Ưu tiên 1: Gợi ý tìm kiếm trực tiếp từ YouTube Autocomplete (tối đa 8 dòng sạch, chuẩn YouTube)
-    for (const suggestion of [...ytSuggestions, ...plainSuggestions]) {
+    for (const suggestion of [...prefixSuggestions, ...plainSuggestions]) {
       if (!isCleanSuggestionForCategory(suggestion, category)) continue;
       pushUnique(suggestion, 'youtube');
       if (items.length >= 8) break;
@@ -245,14 +252,16 @@ export class SearchService {
       if (localAdded >= 2 || items.length >= 10) break;
     }
 
-    if (this.suggestionCache.size >= MAX_SUGGESTION_CACHE_ENTRIES) {
-      const firstKey = this.suggestionCache.keys().next().value;
-      if (firstKey) this.suggestionCache.delete(firstKey);
+    if (items.some((it) => it.source === 'youtube')) {
+      if (this.suggestionCache.size >= MAX_SUGGESTION_CACHE_ENTRIES) {
+        const firstKey = this.suggestionCache.keys().next().value;
+        if (firstKey) this.suggestionCache.delete(firstKey);
+      }
+      this.suggestionCache.set(cacheKey, {
+        items,
+        expiresAt: now + SUGGESTION_CACHE_TTL_MS,
+      });
     }
-    this.suggestionCache.set(cacheKey, {
-      items,
-      expiresAt: now + SUGGESTION_CACHE_TTL_MS,
-    });
 
     return {
       query: trimmed,
@@ -262,11 +271,54 @@ export class SearchService {
   }
 
   private async fetchYoutubeAutocomplete(query: string): Promise<string[]> {
+    const headers = {
+      'User-Agent':
+        'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+      'Accept-Language': 'vi-VN,vi;q=0.9,en;q=0.8',
+    };
+
+    // 1. Đầu mối chính thức YouTube Autocomplete (clients1.google.com?client=youtube&ds=yt)
+    try {
+      const ytUrl = `https://clients1.google.com/complete/search?client=youtube&ds=yt&hl=vi&gl=vn&q=${encodeURIComponent(
+        query,
+      )}`;
+      const res = await fetch(ytUrl, {
+        headers,
+        signal: AbortSignal.timeout(4000),
+      });
+      if (res.ok) {
+        const rawText = await res.text();
+        const startIdx = rawText.indexOf('(');
+        const endIdx = rawText.lastIndexOf(')');
+        if (startIdx !== -1 && endIdx > startIdx) {
+          const parsed = JSON.parse(rawText.slice(startIdx + 1, endIdx)) as unknown;
+          if (Array.isArray(parsed) && Array.isArray(parsed[1])) {
+            const list = (parsed[1] as unknown[])
+              .map((entry) =>
+                Array.isArray(entry) && typeof entry[0] === 'string'
+                  ? entry[0].trim()
+                  : typeof entry === 'string'
+                    ? entry.trim()
+                    : '',
+              )
+              .filter(Boolean);
+            if (list.length > 0) return list;
+          }
+        }
+      }
+    } catch {
+      // Thử sang đầu mối dự phòng bên dưới
+    }
+
+    // 2. Đầu mối dự phòng suggestqueries.google.com (JSON chuẩn)
     try {
       const url = `https://suggestqueries.google.com/complete/search?client=firefox&ds=yt&hl=vi&gl=vn&q=${encodeURIComponent(
         query,
       )}`;
-      const res = await fetch(url, { signal: AbortSignal.timeout(2500) });
+      const res = await fetch(url, {
+        headers,
+        signal: AbortSignal.timeout(3500),
+      });
       if (!res.ok) return [];
       const data = (await res.json()) as unknown;
       if (!Array.isArray(data) || !Array.isArray(data[1])) return [];

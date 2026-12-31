@@ -227,16 +227,12 @@ export function isCleanSuggestionForCategory(
     'lyrics',
     'lyric',
     'loi bai hat',
-    'official mv',
-    'mv',
-    'live',
     'fancam',
     'reaction',
     'vlog',
     'tiktok',
     'shorts',
     'vietsub',
-    'cover',
   ];
 
   return !hasAnyPhrase(norm, blocked);

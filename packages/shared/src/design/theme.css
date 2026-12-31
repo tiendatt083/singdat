@@ -76,7 +76,6 @@ body {
 
 .sd-surface-hover,
 .sd-surface:hover,
-.sd-surface:focus-visible,
 .sd-surface[data-focused='true'] {
   background-color: var(--sd-bg-surface-hover);
 }
@@ -110,14 +109,12 @@ body {
 }
 
 .sd-focusable:hover,
-.sd-focusable:focus-visible,
 .sd-focusable[data-focused='true'] {
   transform: translate3d(0, 0, 0) scale(var(--sd-scale-focus));
   background-color: var(--sd-bg-surface-hover);
 }
 
 .sd-focusable:hover::after,
-.sd-focusable:focus-visible::after,
 .sd-focusable[data-focused='true']::after {
   opacity: 1;
 }
@@ -162,7 +159,6 @@ body {
 }
 
 .sd-focusable-card:hover,
-.sd-focusable-card:focus-visible,
 .sd-focusable-card[data-focused='true'] {
   z-index: 10;
   transform: translate3d(0, 0, 0) scale(1.035);
@@ -175,7 +171,6 @@ body {
 }
 
 .sd-focusable-card:hover::after,
-.sd-focusable-card:focus-visible::after,
 .sd-focusable-card[data-focused='true']::after {
   opacity: 1;
 }
@@ -214,13 +209,11 @@ body {
 }
 
 .sd-focusable-row:hover,
-.sd-focusable-row:focus-visible,
 .sd-focusable-row[data-focused='true'] {
   background-color: var(--sd-bg-surface-hover);
 }
 
 .sd-focusable-row:hover::after,
-.sd-focusable-row:focus-visible::after,
 .sd-focusable-row[data-focused='true']::after {
   opacity: 1;
 }
